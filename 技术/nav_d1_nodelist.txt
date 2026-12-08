@@ -1,0 +1,32 @@
+host_sdk_node,
+pcd2depth_node,
+cloud_reprojection_node,
+image_overlay_node,
+
+
+-- d1
+controller_node,
+d1_core_node,  --d1 driver
+pcd_publisher_node,
+planner_node,
+robot_state_publisher_node,
+rviz_node,
+static_odom_to_base_node,
+
+
+
+---test
+controller_node,  --/d1_controller
+pcd_publisher_node,  --/pcd_file_publisher
+planner_node,   --/jie_path_node
+robot_state_publisher_node,  --/robot_state_publisher
+rviz_node,  --/rviz2
+static_odom_to_base_node,    --/static_odom_to_base_link
+test_map_to_odom_tf_node,    --/test_map_to_odom_tf_node
+
+map_package_manager_node,  --/map_package_manager
+occupied_marker_node,   --/octomap_to_occupied_markers
+map_viewer_gui_node,
+map_save_gui_node,
+web_http_server,
+rosbridge_node,   --/rosbridge_websocket

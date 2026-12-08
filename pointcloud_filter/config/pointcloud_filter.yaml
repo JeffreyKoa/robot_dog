@@ -1,0 +1,140 @@
+/**:
+  pointcloud_filter:
+    ros__parameters:
+      # 2026-11-30 避障延迟根因修复（方案A，依据 docs/20261130/D1避障能力分析-20261130.md §4）：
+      # cloud_slam 是位姿矫正慢流，stamp 滞后 2~3.4s，厂商定位于建图/定位；
+      # cloud_raw 时延最低，厂商推荐用于避障（Odin FAQ Q5.1/Q5.3）。
+      # 代价图感知源由 cloud_slam 切回 cloud_raw；global/local costmap 仍消费过滤后
+      # cloud_filtered（自身体点/地面/噪点由本节点处理，不因换源失效）。
+      # 建图预览 mapping_live_preview 直订 cloud_slam，不受影响。
+      # 回退方式：此行改回 "odin1/cloud_slam" 即可（纯 yaml，无需编译）。
+      pointcloud_topic: "odin1/cloud_raw"
+      filtered_pc_topic: "odin1/cloud_filtered"
+      publish_filtered_pointcloud: true
+      # 2026-12-01 下午监测优化：Odin dtof_fps=100(10Hz) 时 frame_stride=1 + 未开 -O3
+      # 导致 pointcloud_filter 持续占用 55%~87.5% 单核并诱发负载 >17 饿死重定位。
+      # 改为 frame_stride=2 配合 C++ 单遍滤波 + -O3，输出保持 ~5Hz(匹配 local_costmap
+      # update_frequency 5Hz)，兼顾动态避障响应与 6 核板卡负载安全裕度。
+      # 2026-12-07 路线A:radius_filter(KdTree,负载大头)由 O(N) 时域滤波替代后恢复满帧率进代价图;
+      # 上狗后监测板卡负载(历史教训:单核>80% 饿死重定位),超标回退 2。
+      frame_stride: 1
+      # 物理拼接 profile 由 d1_nav.launch.py 的 assembly_mode 统一覆盖。
+      # 官方站立尺寸：split 单机 0.375x0.493m，combined 0.750x0.493m。
+      # get_controller_status 是 biped/quadruped 控制器模式；DockStatus.connect 才用于核对拼接。
+      # geometry.mode 留空；导航启动必须显式传 split/combined，避免站立几何错配。
+      geometry:
+        mode: ""
+        dock_status_topic: "system_status_broadcaster/dock"
+        dock_status_warn_sec: 5.0
+        box_front_margin: 0.085
+        box_rear_margin: 0.037
+        sweep_margin: 0.20
+        split:
+          lidar_to_base_x: 0.151
+          lidar_to_base_z: 0.145
+          length: 0.375
+          width: 0.493
+        combined:
+          lidar_to_base_x: 0.3385
+          lidar_to_base_z: 0.145
+          length: 0.750
+          width: 0.493
+      box_filter:
+        enable: true
+        # 默认范围是合体站立尺寸；启动时按 assembly_mode 重算 x 范围。
+        # relation: x_base = x_lidar + lidar_to_base_x；margin 由 geometry.box_*_margin 给出。
+        # 原 max_x=0.5 实际把车头前方 x_base≤+0.84m（涵盖整个 FootprintStop）全数挖空！
+        # 收紧为仅覆盖狗自身前后轮廓及头顶自反射区（x_base∈[-0.41,+0.46], y∈±0.28），
+        # z_lidar≤0.65 顺带滤除狗头 0.45~0.60m 误停点，同时让车前 >0.46m 全高度障碍完整可见。
+        min_x: -0.75
+        max_x: 0.12
+        min_y: -0.28
+        max_y: 0.28
+        min_z: -0.3
+        max_z: 0.65
+      z_pass_filter:
+        enable: true
+        low: -0.25
+        high: 1.0
+      statistical_filter:
+        enable: false  # O(N·k) 全点云开销太大,板子 6 核打满会饿死底盘 RT 控制(2026-11-21 现场);地面/半径滤波已够用
+        mean_k: 20
+        std_mul: 1.0
+      ransac_filter:
+        enable: false  # 2026-11-25 减负关闭:z_pass 已把 -0.25m 以下(含地面)切掉,ransac 平面拟合重复劳动,
+                       # 且 leaf 0.15/1000 次迭代占 pc_filter 大头(现场实测 54% 单核),导致板卡过载。
+                       # 若关闭后代价图出现地面残留,再恢复 true。
+        leaf_size: 0.15
+        plane_slope_threshold: 14.0
+        height_threshold: 0.03
+        outlier_threshold: 0.03
+        max_iterations: 1000
+      ray_filter:
+        enable: false
+        z_offset: 0.30              # lidar 到地面距离，正数表示地面在 lidar 下方
+        radial_divider_angle: 1.0   # 每个扇区角度
+        local_max_slope: 12.0       # 放宽：远处稀疏点之间允许更大坡度
+        initial_max_slope: 12.0     # 放宽：近处第一个点容忍噪声
+        general_max_slope: 12.0     # 放宽：全局锥体约束
+        min_height_threshold: 0.08  # 降低：近处点间距小，固定高度阈值不宜过大
+        reclass_distance_threshold: 0.5 # 增大：远处点间距大，避免频繁重分类
+        concentric_divider_distance: 0.05 # 避免过近点跳变
+        initial_point_count: 3      # 
+      radius_filter:
+        enable: false  # 2026-12-07 路线A:由 temporal_filter 两帧一致性替代(KdTree 开销大、易误删稀疏边角)
+        radius: 0.5
+        min_pts: 10  # 由30降为10：3.5Hz cloud_raw 下移动行人边缘/细小纸箱边角点较稀疏，30 易误删动态障碍
+      # 两帧时域一致性过滤(2026-12-07 路线A,对标 ONS2 odin_cloud_temporal_filter 思路,自研 O(N)):
+      # 仅保留连续两帧同体素均出现的点,删单帧闪烁/拖点;近场曾出现点按 miss_time_sec 衰减保留,
+      # 兜底玻璃等帧间不稳定回波(2026-12-07 玻璃斜射稀疏/法向洪峰,一致性删除会放大失明)。
+      temporal_filter:
+        enable: true
+        voxel_size: 0.05
+        miss_time_sec: 1.0
+        near_keep_radius: 1.2
+      # Odin confidence 字段利用(§5.4.1: confidence 0~1300,官方推荐滤波阈值 30~35,FAQ Q5.2):
+      # 代价图输入按 30 过滤 FOV 边缘噪点/近距拖点,提升规划质量;
+      # 前向分区门控默认关闭(安全优先,拖点由 STOP 窗上移+闭锁兜底),回归后可试点 10。
+      confidence_filter:
+        enable: true
+        min_confidence: 30
+      # 前向通道分区检测(2026-12-04 方案A;2026-12-04 分层安全重构):
+      # 发布 odin1/forward_zone_state (0=CLEAR, 1=FAR, 2=MID, 3=NEAR, 4=STOP_FWD)
+      # 与 odin1/sweep_zone_state (0/1, 近身扫掠环)。
+      # 按 odin1_base_link -> base_link (x_base = x_lidar + lidar_to_base_x) 转换到机身前缘坐标系。
+      # 重构依据(2026-12-04 审计报告, 多层避障优化方案):
+      # 1) 实机刹停 ~0.4m(减速 ~0.15 m/s^2),0.46~0.56m 窗无安全余量 -> STOP 窗整体移出
+      #    Odin 0.4m 拖点区(FAQ Q5.1): [0.52, 0.78]m,触发时已由分档限速压到 <=0.10 m/s;
+      # 2) 分档限速替代单一 SLOW 0.14: Nav2 VelocityPolygon 公式 d=v*t_r+v^2/2a+d_m,
+      #    只有进入硬停窗前已降速,0.78m 停障距离才成立;
+      # 3) 扫掠环防 U-turn 扫墙/扫箱:Odin 仅 120°H 前向 FOV,转弯时障碍滑出前向窗,
+      #    0.65m 环内任意点 -> sdk_command_node 禁前进+禁转向(仅保留后退);
+      #    环计数排除车身自反射盒(box_filter 几何),防止狗头自反射点永久点亮扫掠环。
+      forward_zone:
+        enable: true
+        topic: "odin1/forward_zone_state"
+        sweep_topic: "odin1/sweep_zone_state"
+        # 2026-12-07 复巡不稳:前向分区用 zone_conf 滤 FOV 边缘低置信闪烁(玻璃/拖点),
+        # 减轻 zone 0<->4 / sweep 0<->1 诱发 sdk latch 走走停停;安全仍由 STOP 窗+闭锁兜底。
+        zone_min_confidence_enable: true
+        zone_min_confidence: 10
+        lidar_to_base_x: 0.3385 # combined 默认值；运行时 geometry.mode 覆盖为所选 profile
+        lidar_to_base_y: 0.0
+        lidar_to_base_z: 0.145
+        min_x: 0.52        # STOP/SLOW 窗口下界:紧接 box_filter 前缘(+0.4585m)并整体移出 0.4m 拖点区
+        slow_max_x: 1.95
+        slow_half_y: 0.30
+        stop_max_x: 0.78   # 距车身中心 0.78m(距机头 ~0.40m)禁前进;0.10 m/s 刹停 ~0.10m,余量充足
+        stop_half_y: 0.45   # 2026-12-07 路线A:0.27->0.45 覆盖车角扫掠半径 0.449,防斜切/偏头时车角漏检
+        tier_far_x: 1.80   # 分档限速进入阈值(退出 +0.10m 迟滞):FAR<=1.80->0.20, MID<=1.40->0.14, NEAR<=1.00->0.10
+        tier_mid_x: 1.40
+        tier_near_x: 1.00
+        tier_hysteresis_x: 0.15
+        sweep_ring_radius: 0.65   # combined 默认值；运行时按所选站立外形对角线 + geometry.sweep_margin 重算
+        sweep_min_points: 3
+        sweep_hold_sec: 0.50
+        min_z: 0.02        # 滤除地面点
+        max_z: 1.00
+        min_points: 4
+        slow_hold_sec: 0.90
+        stop_hold_sec: 0.50

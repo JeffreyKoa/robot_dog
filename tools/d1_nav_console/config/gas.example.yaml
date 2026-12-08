@@ -1,0 +1,17 @@
+# MSM-TPCVF 经 D1 Type-C（CP210x）读串口；实际参数在狗上由 Agent 脚本环境变量控制
+
+# 可选：控制台仅作说明，机端 export 后生效
+defaults:
+  # GAS_SERIAL: /dev/ttyUSB1
+  # GAS_MODE: 424d_poll | modbus
+  # GAS_MODBUS_ADDR: "1"
+  model: MSM-TPCVF
+  baud: 9600
+
+# 参考告警（界面高亮用，可选）
+thresholds:
+  pm25_atm_ugm3_warn: 75
+  pm25_atm_ugm3_alert: 150
+  co2_ppm_warn: 1000
+  co2_ppm_alert: 2000
+  hcho_mg_m3_warn: 0.08

@@ -1,0 +1,55 @@
+<!--
+  D1 巡航行为树（基于 Nav2 Humble navigate_through_poses_w_replanning_and_recovery.xml）
+  2026-12-04 优化：
+  - 将全局重规划检测频率由 0.333Hz(3s) 提至 1.5Hz(0.67s)，结合 IsPathValid 路径碰撞检查
+    与 PathExpiringTimer(2.5s)，平时不浪费 CPU，一旦前方出现静态/停留障碍立即快速重规划绕行。
+  - 恢复顺序重构(分层安全优化): 障碍前停车后全局规划起点常落入膨胀致命区
+    ("Starting point in lethal space")，必须先 ClearCostmapAroundRobot 清除机器人
+    周围局部代价、再倒车退出贴脸区、最后才允许原地转向(贴墙转圈会扫墙/扫箱)。
+  2026-12-07 恢复链修订(复核 P1-2 / 路线 A):
+  - 移除 ComputePath/FollowPath 失败时的 ClearEntireCostmap:整图清除会抹掉 sliding_map
+    积累的转出 FOV 盲区记忆(2026-12-07 实测 45s 硬顶 + 恢复清图后仍无法绕行)。
+    失败直接落入 RoundRobin 恢复,由 ClearCostmapAroundRobot 小范围兜底 lethal start。
+  - ClearCostmapAroundRobot reset_distance 0.4 -> 0.25:只清起算点,不碰近身盲区障碍。
+  - BackUp backup_speed 0.05 -> 0.12:0.05 低于 D1 底盘速度死区(双轮足实测 10s 零位移,
+    backup 全部超时);0.12 为暂定值,待上狗阶梯标定(-0.08/-0.12/-0.15)回填。
+  - Spin 方向由 sdk_command_node 按 /scan_360 左右净空选向/改直退(见 sdk_command_node)。
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <RateController hz="2.0">
+          <Sequence>
+            <RemovePassedGoals input_goals="{goals}" output_goals="{goals}" radius="0.7"/>
+            <Fallback>
+              <ReactiveSequence>
+                <Inverter>
+                  <PathExpiringTimer seconds="1.2" path="{path}"/>
+                </Inverter>
+                <Inverter>
+                  <GlobalUpdatedGoal/>
+                </Inverter>
+                <IsPathValid path="{path}"/>
+              </ReactiveSequence>
+              <ComputePathThroughPoses goals="{goals}" path="{path}" planner_id="GridBased"/>
+            </Fallback>
+          </Sequence>
+        </RateController>
+        <FollowPath path="{path}" controller_id="FollowPath"/>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="RecoveryActions">
+          <Sequence name="ClearAroundRobot">
+            <ClearCostmapAroundRobot name="ClearLocalCostmapAroundRobot" service_name="local_costmap/clear_around_local_costmap" reset_distance="0.25"/>
+            <ClearCostmapAroundRobot name="ClearGlobalCostmapAroundRobot" service_name="global_costmap/clear_around_global_costmap" reset_distance="0.25"/>
+          </Sequence>
+          <BackUp backup_dist="0.25" backup_speed="0.12"/>
+          <Spin spin_dist="1.57"/>
+          <Wait wait_duration="5"/>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,19 @@
+# 复制为 cameras.yaml；含摄像机口令，勿提交 git
+# 守望者 SOWZE SW-MIP7425MD-LAQJ：出厂默认 192.168.1.68 / admin / abcd1234
+# 接鲁邦通 LAN 后请在路由器做 DHCP 静态绑定，并改下面 host（示例 192.168.0.68）
+
+ffmpeg_bin: ffmpeg
+
+cameras:
+  - site: site01
+    name: SW-MIP7425MD 车载网络云台
+    host: 192.168.1.68
+    user: admin
+    password: "abcd1234"
+    # 留空则拼海康系子码流路径；若不通请用 VLC 实测后写完整 URL
+    rtsp_url: ""
+    rtsp_port: 554
+    rtsp_channel_sub: 102
+    rtsp_transport: tcp
+    ptz_enabled: true
+    isapi_channel: 1

@@ -1,0 +1,2 @@
+- Translation: [5.491, 0.594, -0.155]
+- Rotation: in RPY (degree) [-0.512, 3.499, -172.826]

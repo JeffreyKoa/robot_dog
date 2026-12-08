@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="zh" >
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>首次机器人安装指南 &mdash; Navigation 2 1.0.0 文档</title>
+      <link rel="stylesheet" href="../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../_static/css/theme.css" type="text/css" />
+      <link rel="stylesheet" href="../_static/graphviz.css" type="text/css" />
+    <link rel="shortcut icon" href="../_static/nav2_48x48.png"/>
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/doctools.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="索引" href="../genindex.html" />
+    <link rel="search" title="搜索" href="../search.html" />
+    <link rel="next" title="Setting Up Transformations" href="transformation/setup_transforms.html" />
+    <link rel="prev" title="导航相关概念" href="../concepts/index.html" />
+
+<link rel="stylesheet" href="../_static/tcs_theme.css" type="text/css" />
+
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+            <a href="../index.html" class="icon icon-home"> Navigation 2
+            <img src="../_static/nav2_logo.png" class="logo" alt="Logo"/>
+          </a>
+              <div class="version">
+                latest
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="在文档中搜索" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting_started/index.html">入门</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/index.html">安装</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/index.html">运行示例</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/index.html">开始导航</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../build_instructions/index.html">编译和安装</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../build_instructions/index.html">安装</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../build_instructions/index.html">编译</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../build_instructions/index.html">编译已发行版本</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../build_instructions/index.html">安装ROS2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../build_instructions/index.html">编译Nav2源码</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../build_instructions/index.html">编译开发中的主分支</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../build_instructions/index.html">Build ROS 2 Main</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../build_instructions/index.html">构建Nav2主程序 [校准&#64;haisenzeng]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../build_instructions/index.html">Docker</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../build_instructions/index.html">通过Docker容器构建Nav2</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../build_instructions/index.html">使用DockerHub已构建的容器</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../build_instructions/index.html">生成Doxygen</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../build_instructions/index.html">帮助</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../build_instructions/build_docs/build_troubleshooting_guide.html">构建故障排除指南 [待校准&#64;1521]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../build_instructions/build_docs/build_troubleshooting_guide.html">常见的Nav2依赖项构建失败     [待校准&#64;1522]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../build_instructions/build_docs/build_troubleshooting_guide.html">报告问题</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">导航相关概念</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/index.html">ROS 2</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">动作服务器（Action Server）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">生命周期节点和绑定</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/index.html">行为树</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/index.html">导航服务器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">规划器，控制器和恢复服务器 [校准&#64;haisenzeng]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">Planners</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">Controllers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">恢复器 [校准&#64;haisenzeng]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">航点跟随 [校准&#64;haisenzeng]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/index.html">状态估计</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">标准</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">全局定位: 定位与SLAM</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">里程计</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/index.html">环境表达</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">成本地图和图层</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">成本地图过滤器</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/index.html">Other Forms</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/index.html">Nav2学术概述</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">首次机器人安装指南</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="transformation/setup_transforms.html">Setting Up Transformations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="transformation/setup_transforms.html">转换介绍 [待校准&#64;1869]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="transformation/setup_transforms.html">静态转换 Publisher(发布)  演示 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="transformation/setup_transforms.html">Navigation2 中的转换 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="transformation/setup_transforms.html">小结 [校准&#64;songhuangong]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="urdf/setup_urdf.html">设置URDF</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="urdf/setup_urdf.html">URDF 和 Robot State Publisher [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="urdf/setup_urdf.html">环境设置 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="urdf/setup_urdf.html">编写URDF</a></li>
+<li class="toctree-l3"><a class="reference internal" href="urdf/setup_urdf.html">Build 和 Launch [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="urdf/setup_urdf.html">使用 RVIZ 可视化 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="urdf/setup_urdf.html">添加物理属性 [待校准&#64;1951]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="urdf/setup_urdf.html">小结 [校准&#64;songhuangong]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="odom/setup_odom.html">里程计设置</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="odom/setup_odom.html">里程计介绍 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="odom/setup_odom.html">在机器人上设置里程计</a></li>
+<li class="toctree-l3"><a class="reference internal" href="odom/setup_odom.html">使用Gazebo仿真一个里程计系统     [校准&#64;songhuangong]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="odom/setup_odom.html">设置和先决条件  [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="odom/setup_odom.html">将 Gazebo 插件添加到 URDF [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="odom/setup_odom.html">启动和构建文件  [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="odom/setup_odom.html">构建、运行和验证</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="odom/setup_odom.html">机器人定位演示 [校准&#64;songhuangong]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="odom/setup_odom.html">配置Robot Localization [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="odom/setup_odom.html">启动和构建文件  [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="odom/setup_odom.html">构建、运行和验证</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="odom/setup_odom.html">小结 [校准&#64;songhuangong]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="sensors/setup_sensors.html">设置传感器 [待校准&#64;1775]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="sensors/setup_sensors.html">传感器介绍 [待校准&#64;1778]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="sensors/setup_sensors.html">常见传感器信息 [待校准&#64;1784]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="sensors/setup_sensors.html">使用Gazebo模拟传感器     [待校准&#64;1795]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="sensors/setup_sensors.html">将 Gazebo 插件添加到 URDF [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sensors/setup_sensors.html">启动和构建文件  [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sensors/setup_sensors.html">构建、运行和验证</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="sensors/setup_sensors.html">建图和定位 [待校准&#64;1815]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sensors/setup_sensors.html">2D代价地图 [待校准&#64;1822]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="sensors/setup_sensors.html">配置nav2_costmap_2d     [待校准&#64;1826]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sensors/setup_sensors.html">构建、运行和验证</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="sensors/setup_sensors.html">小结 [校准&#64;songhuangong]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="footprint/setup_footprint.html">建立机器人的Footprint</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="footprint/setup_footprint.html">Footprint介绍 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="footprint/setup_footprint.html">配置机器人的Footprint [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="footprint/setup_footprint.html">构建、运行和验证</a></li>
+<li class="toctree-l3"><a class="reference internal" href="footprint/setup_footprint.html">在 RViz  可视化Footprint [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="footprint/setup_footprint.html">小结 [校准&#64;songhuangong]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="algorithm/select_algorithm.html">设置导航插件</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="algorithm/select_algorithm.html">规划器和控制器服务器 [待校准&#64;1571]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="algorithm/select_algorithm.html">选择算法插件 [待校准&#64;1577]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="algorithm/select_algorithm.html">规划服务器</a></li>
+<li class="toctree-l4"><a class="reference internal" href="algorithm/select_algorithm.html">控制服务器</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="algorithm/select_algorithm.html">小结 [校准&#64;songhuangong]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="lifecycle_composition/setup_lifecycle_composition.html">设置生命周期和组合节点</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="lifecycle_composition/setup_lifecycle_composition.html">生命周期</a></li>
+<li class="toctree-l3"><a class="reference internal" href="lifecycle_composition/setup_lifecycle_composition.html">组成</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="lifecycle_composition/setup_lifecycle_composition.html">手动合成 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="lifecycle_composition/setup_lifecycle_composition.html">动态组合</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="lifecycle_composition/setup_lifecycle_composition.html">小结 [校准&#64;songhuangong]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">普通教程</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/camera_calibration.html">相机标定</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/camera_calibration.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/camera_calibration.html">要求</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/camera_calibration.html">Tutorial Steps</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/get_backtrace.html">在ROS 2/Nav2中获取回溯信息 [校准&#64;haisenzeng]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/get_backtrace.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/get_backtrace.html">Preliminaries</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/get_backtrace.html">从一个节点进行回溯 [校准&#64;haisenzeng]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/get_backtrace.html">从启动文件进行回溯 [校准&#64;haisenzeng]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/get_backtrace.html">从Nav2 Bringup软件包中进行回溯 [校准&#64;haisenzeng]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/get_backtrace.html">基于系统崩溃时的自动错误回溯</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">用实体Turtlebot3机器人导航     [待校准&#64;1262]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">要求</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">Tutorial Steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">0-设置环境变量</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">1-运行 Turtlebot 3 [校准&#64;小鱼]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">2-LaunchNav2     [待校准&#64;1273]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">3-LaunchRVIZ     [待校准&#64;1283]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">4-初始化Turtlebot3位置     [待校准&#64;1287]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_on_real_turtlebot3.html">5-发送一个目标位姿 [校准&#64;greg]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">(SLAM) 建图时导航</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">要求</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">Tutorial Steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">0-启动机器人交互界面 [校准&#64;混沌无形]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">1- Launch Navigation2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">2-启动 SLAM [校准&#64;混沌无形]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">3-与SLAM合作 [待校准&#64;1360]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_slam.html">4-入门简化 [校准&#64;混沌无形]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">(STVL) 使用外部代价地图插件</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">代价地图2D和STVL     [待校准&#64;1410]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">Tutorial Steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">0-设置</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">1-安装STVL [待校准&#64;1416]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">1- 修改Navigation2参数</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">2-Launch Navigation2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_stvl.html">3-  RVIZ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/navigation2_dynamic_point_following.html">动态对象追踪</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_dynamic_point_following.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_dynamic_point_following.html">Tutorial Steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_dynamic_point_following.html">0- Create the Behavior Tree</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_dynamic_point_following.html">1- 设置Rviz的点击点 [校准&#64;混沌无形]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_dynamic_point_following.html">2- 在Nav2模拟中运行动态对象跟踪 [校准&#64;混沌无形]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">导航禁止区 [校准&#64;mzebra]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">要求</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">Tutorial Steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">1.准备过滤器掩码</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">2.配置成本地图过滤器信息发布服务器 [校准&#64;混沌无形]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">3.启用禁止区域过滤器 [校准&#64;混沌无形]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_keepout_filter.html">4.运行Nav2软件 [校准&#64;混沌无形]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">导航速度限制</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">要求</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">Tutorial Steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">1.准备过滤器掩码</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">2.配置成本地图过滤器信息发布服务器 [校准&#64;混沌无形]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">3.启用速度过滤器 [待校准&#64;1393]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/docs/navigation2_with_speed_filter.html">4.运行Nav2软件 [校准&#64;混沌无形]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/using_groot.html">Groot与行为树互动     [待校准&#64;1432]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_groot.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_groot.html">可视化行为树 [待校准&#64;1440]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_groot.html">编辑行为树 [待校准&#64;1452]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_groot.html">添加自定义节点 [待校准&#64;1455]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/docs/using_shim_controller.html">使用旋转微调控制器 [待校准&#64;1463]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_shim_controller.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_shim_controller.html">什么是旋转微调控制器？     [待校准&#64;1470]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_shim_controller.html">配置旋转微调控制器 [待校准&#64;1479]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_shim_controller.html">配置主控制器 [待校准&#64;1488]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/docs/using_shim_controller.html">演示执行 [待校准&#64;1491]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../plugin_tutorials/index.html">插件教程</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">编写新的二维代价地图（Costmap2D）插件</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">必要条件</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">教程步骤</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">1- 写一个新代价地图2D（Costmap2D）插件 [校准&#64;小鱼]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">2-Export GradientLayer plugin     [待校准&#64;2074]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">3-在代价地图2D中启用插件     [待校准&#64;2089]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_costmap2d_plugin.html">4-运行梯度层（GradientLayer ）插件 [校准&#64;小鱼]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">编写新的规划器插件</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">必要条件</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">教程步骤</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">1创建新规划器插件</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">2-导出planner插件</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">3-通过params文件传递插件名称</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2planner_plugin.html">4-运行直线插件</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">编写新的控制器插件 [待校准&#64;2100]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">必要条件</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">教程步骤</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">1-创建一个新的控制器插件     [待校准&#64;2105]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">2-导出控制器插件 [校准&#64;混沌无形]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">3-通过params文件传递插件名称     [待校准&#64;2142]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_nav2controller_plugin.html">4-运行纯追踪控制器插件 [校准&#64;混沌无形]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">编写新的行为树插件 [待校准&#64;1988]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">必要条件</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">教程步骤</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">1创建新BT插件 [待校准&#64;2000]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">2-导出planner插件</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">3-将插件库名称添加到配置     [待校准&#64;2037]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_bt_plugin.html">4运行定制插件 [待校准&#64;2039]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">编写新的恢复插件 [待校准&#64;2180]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">必要条件</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">教程步骤</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">1-创建一个新的恢复插件     [待校准&#64;2182]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">2-导出恢复插件</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">3-通过params文件传递插件名称</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../plugin_tutorials/docs/writing_new_recovery_plugin.html">4- 运行恢复插件 [校准&#64;混沌无形]</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../configuration/index.html">配置指南</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-waypoint-follower.html">路点追踪</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-waypoint-follower.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-waypoint-follower.html">提供的插件 [待校准&#64;2604]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/nav2_waypoint_follower-plugins/wait_at_waypoint.html">WaitAtWaypoint</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/nav2_waypoint_follower-plugins/photo_at_waypoint.html">PhotoAtWaypoint     [待校准&#64;3171]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/nav2_waypoint_follower-plugins/input_at_waypoint.html">InputAtWaypoint     [待校准&#64;3161]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-waypoint-follower.html">默认插件 [待校准&#64;2885]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-waypoint-follower.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-bt-navigator.html">行为树导航器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-bt-navigator.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-bt-navigator.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-bt-xml.html">行为树XML节点</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-bt-xml.html">Action插件</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/Wait.html">Wait [待校准&#64;2347]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/Spin.html">Spin [待校准&#64;2331]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/BackUp.html">BackUp</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/ComputePathToPose.html">ComputePathToPose     [待校准&#64;2269]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/FollowPath.html">FollowPath [待校准&#64;2283]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/NavigateToPose.html">NavigateToPose     [待校准&#64;2300]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/ClearEntireCostmap.html">ClearEntireCostmap     [待校准&#64;2253]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/ClearCostmapExceptRegion.html">ClearCostmapExceptRegion     [待校准&#64;2250]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/ClearCostmapAroundRobot.html">ClearCostmapAroundRobot     [待校准&#64;2243]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/ReinitializeGlobalLocalization.html">ReinitializeGlobalLocalization     [待校准&#64;2312]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/TruncatePath.html">TruncatePath     [待校准&#64;2336]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/PlannerSelector.html">PlannerSelector     [待校准&#64;2304]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/ControllerSelector.html">ControllerSelector     [待校准&#64;2273]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/GoalCheckerSelector.html">GoalCheckerSelector     [待校准&#64;2290]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/NavigateThroughPoses.html">NavigateThroughPoses     [待校准&#64;2298]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/ComputePathThroughPoses.html">ComputePathThroughPoses     [待校准&#64;2255]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/RemovePassedGoals.html">RemovePassedGoals     [待校准&#64;2316]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/actions/CancelControl.html">CancelControl</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-bt-xml.html">条件插件 [待校准&#64;2569]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/GoalReached.html">GoalReached     [待校准&#64;2357]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/TransformAvailable.html">TransformAvailable     [待校准&#64;2376]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/DistanceTraveled.html">DistanceTraveled     [待校准&#64;2351]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/GoalUpdated.html">GoalUpdated     [待校准&#64;2364]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/GloballyUpdatedGoal.html">GloballyUpdatedGoal</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/InitialPoseReceived.html">InitialPoseReceived     [待校准&#64;2366]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/IsStuck.html">IsStuck [待校准&#64;2370]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/TimeExpired.html">TimeExpired     [待校准&#64;2372]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/IsBatteryLow.html">IsBatteryLow     [待校准&#64;2368]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/conditions/IsPathValid.html">IsPathValid</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-bt-xml.html">控制插件</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/controls/PipelineSequence.html">PipelineSequence     [待校准&#64;2383]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/controls/RoundRobin.html">RoundRobin [待校准&#64;2390]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/controls/RecoveryNode.html">RecoveryNode     [待校准&#64;2385]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-bt-xml.html">装饰插件</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/decorators/RateController.html">RateController     [待校准&#64;2405]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/decorators/DistanceController.html">DistanceController     [待校准&#64;2392]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/decorators/SpeedController.html">SpeedController     [待校准&#64;2409]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/bt-plugins/decorators/GoalUpdater.html">GoalUpdater     [待校准&#64;2395]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-bt-xml.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-costmaps.html">2D代价地图</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-costmaps.html">2D代价地图的ROS参数     [待校准&#64;2618]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-costmaps.html">默认插件 [待校准&#64;2606]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-costmaps.html">插件参数 [待校准&#64;2677]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/costmap-plugins/static.html">静态层参数 [待校准&#64;2984]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/costmap-plugins/inflation.html">膨胀层参数</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/costmap-plugins/obstacle.html">障碍层参数 [待校准&#64;2909]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/costmap-plugins/voxel.html">体素层参数 [待校准&#64;2995]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/costmap-plugins/range.html">范围传感器参数 [待校准&#64;2952]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-costmaps.html">代价地图过滤器参数 [待校准&#64;2678]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/costmap-plugins/keepout_filter.html">保留过滤器参数 [待校准&#64;2901]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/costmap-plugins/speed_filter.html">速度过滤器参数 [待校准&#64;2976]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-costmaps.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-lifecycle.html">生命周期管理</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-lifecycle.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-lifecycle.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-planner-server.html">规划器服务器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-planner-server.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-planner-server.html">默认插件 [待校准&#64;2606]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-planner-server.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-navfn.html">NavFn规划器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-navfn.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-navfn.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-smac-planner.html">Smac规划器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-smac-planner.html">提供的插件 [待校准&#64;2604]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/smac/configuring-smac-2d.html">Smac 2D规划器 [待校准&#64;3186]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/smac/configuring-smac-hybrid.html">Smac Hybrid-A*规划器     [待校准&#64;3216]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/smac/configuring-smac-lattice.html">Smac国家格规划器 [待校准&#64;3247]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-smac-planner.html">描述</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-thetastar.html">Theta星规划器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-thetastar.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-thetastar.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-controller-server.html">控制器服务器 [待校准&#64;2573]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-controller-server.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-controller-server.html">提供的插件 [待校准&#64;2604]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/nav2_controller-plugins/simple_progress_checker.html">SimpleProgressChecker     [待校准&#64;3148]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/nav2_controller-plugins/simple_goal_checker.html">SimpleGoalChecker     [待校准&#64;3139]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/nav2_controller-plugins/stopped_goal_checker.html">StoppedGoalChecker     [待校准&#64;3155]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-controller-server.html">默认插件 [待校准&#64;2606]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-controller-server.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-dwb-controller.html">DWB控制器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-dwb-controller.html">控制器（Controller）</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/dwb-params/controller.html">DWB控制器</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/dwb-params/iterator.html">XYTheta迭代器 [待校准&#64;3073]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/dwb-params/kinematic.html">运动学参数 [待校准&#64;3080]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/dwb-params/visualization.html">Publisher [待校准&#64;3109]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-dwb-controller.html">插件 [待校准&#64;2682]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/dwb-plugins/limited_accel_generator.html">LimitedAccelGenerator     [待校准&#64;3124]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/dwb-plugins/standard_traj_generator.html">StandardTrajectoryGenerator     [待校准&#64;3128]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-dwb-controller.html">轨迹评论家 [待校准&#64;2684]</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/base_obstacle.html">BaseObstacleCritic     [待校准&#64;3263]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/goal_align.html">GoalAlignCritic     [待校准&#64;3270]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/goal_dist.html">GoalDistCritic     [待校准&#64;3279]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/obstacle_footprint.html">ObstacleFootprintCritic     [待校准&#64;3282]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/oscillation.html">OscillationCritic     [待校准&#64;3285]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/path_align.html">PathAlignCritic     [待校准&#64;3297]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/path_dist.html">PathDistCritic     [待校准&#64;3300]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/prefer_forward.html">PreferForwardCritic     [待校准&#64;3302]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/rotate_to_goal.html">RotateToGoalCritic     [待校准&#64;3313]</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../configuration/packages/trajectory_critics/twirling.html">TwirlingCritic     [待校准&#64;3322]</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-dwb-controller.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-map-server.html">Map Server / Saver</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-map-server.html">Map Saver 参数 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-map-server.html">Map Server 参数 [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-map-server.html">代价地图筛选器信息服务参数     [校准&#64;songhuangong]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-map-server.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-amcl.html">AMCL（自适应蒙特卡洛定位）</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-amcl.html">参数</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-amcl.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-recovery-server.html">恢复服务器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-recovery-server.html">恢复服务器参数 [待校准&#64;2753]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-recovery-server.html">默认插件 [待校准&#64;2606]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-recovery-server.html">自旋恢复参数 [待校准&#64;2772]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-recovery-server.html">备份恢复参数 [待校准&#64;2784]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-recovery-server.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-regulated-pp.html">纯追踪控制</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-regulated-pp.html">纯追踪控制参数 [待校准&#64;2789]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-regulated-pp.html">Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/packages/configuring-rotation-shim-controller.html">旋转控制器</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-rotation-shim-controller.html">旋转控制器参数 [待校准&#64;2838]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration/packages/configuring-rotation-shim-controller.html">Example</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tuning/index.html">调整指南</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">膨胀潜在领域</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">机器人Footprint与半径</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">旋转到位行为</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">规划器插件选择</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">控制器插件选择 [待校准&#64;1045]</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">Smac规划器中的缓存障碍启发式算法     [待校准&#64;1064]</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">Nav2 Launch选项     [待校准&#64;1068]</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tuning/index.html">我们希望提供的其他页面</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../behavior_trees/index.html">Nav2行为树</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../behavior_trees/overview/nav2_specific_nodes.html">Nav2特定节点介绍</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/nav2_specific_nodes.html">动作节点（Action）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/nav2_specific_nodes.html">Condition节点 [校准&#64;混沌无形]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/nav2_specific_nodes.html">Decorator（装饰）节点</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/nav2_specific_nodes.html">控制（Control）: 管道序列（PipelineSequence） [校准&#64;混沌无形]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/nav2_specific_nodes.html">控制（Control）: 恢复（Recovery） [校准&#64;混沌无形]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/nav2_specific_nodes.html">控制（Control）: 轮询（RoundRobin）  [校准&#64;混沌无形]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../behavior_trees/overview/detailed_behavior_tree_walkthrough.html">详细的行为树演练</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/detailed_behavior_tree_walkthrough.html">概述</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/detailed_behavior_tree_walkthrough.html">前提条件</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/detailed_behavior_tree_walkthrough.html">通过重新规划和恢复导航到某个位姿</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/detailed_behavior_tree_walkthrough.html">导航子树</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../behavior_trees/overview/detailed_behavior_tree_walkthrough.html">恢复（Recovery）子树</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../behavior_trees/trees/nav_to_pose_recovery.html">导航到点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../behavior_trees/trees/nav_through_poses_recovery.html">指定路点导航</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../behavior_trees/trees/nav_to_pose_and_replan_if_path_invalid.html">Navigate To Pose and Replan Only if Path Invalid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../behavior_trees/trees/follow_point.html">动态点跟随</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../plugins/index.html">导航插件</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">代价地图层（Costmap Layers）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">代价地图过滤器（Costmap Filters）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">控制器（Controllers）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">规划器（Planners）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">恢复（Recoveries）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">路点任务执行器（Waypoint Task Executors）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">目标检查器（Goal Checkers）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">进度检查器（Progress Checkers）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../plugins/index.html">行为树节点（Behavior Tree Nodes）</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../migration/index.html">迁移指南</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../migration/Dashing.html">Dashing到Eloquent [校准&#64;haisenzeng]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Dashing.html">新软件包 [校准&#64;haisenzeng]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Dashing.html">New Plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Dashing.html">导航2架构变化 [待校准&#64;724]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../migration/Eloquent.html">Eloquent到Foxy  [校准&#64;小鱼]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">综述 [待校准&#64;731]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">服务器更新 [待校准&#64;735]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">New Plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">地图服务器重新工作 [待校准&#64;765]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">新粒子滤波消息 [待校准&#64;771]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">选择行为树每一个导航动作中     [待校准&#64;775]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">后续功能 [待校准&#64;778]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Eloquent.html">新的代价地图层 [待校准&#64;781]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../migration/Foxy.html">Foxy转Galactic     [待校准&#64;783]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">导航Action反馈更新     [待校准&#64;785]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">NavigateToPose BT节点接口变化     [待校准&#64;789]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">NavigateThroughPoses和ComputePathThroughPosesActions添加     [待校准&#64;792]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">ComputePathToPose BT节点接口变化     [待校准&#64;796]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">ComputePathToPoseAction界面变化     [待校准&#64;799]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">备份BT节点接口变化 [待校准&#64;804]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">备份恢复界面变化 [待校准&#64;806]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">这个Nav2控制器和目标检查插件接口变化     [待校准&#64;808]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">FollowPath goal_checker_id 属性     [待校准&#64;811]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">Groot支持 [待校准&#64;817]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">New Plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">代价地图过滤器 [待校准&#64;827]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">Smac规划器 [待校准&#64;835]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">ThetaStar规划器     [待校准&#64;839]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">调节pureseek控制器     [待校准&#64;842]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">代价地图2D <code class="docutils literal notranslate"><span class="pre">current_</span></code> 的使用     [待校准&#64;846]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">参数中的标准时间单位 [待校准&#64;849]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">光线跟踪参数 [待校准&#64;857]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">障碍标记参数 [待校准&#64;863]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">恢复Action变化 [待校准&#64;867]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">默认行为树变化 [待校准&#64;869]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">NavFn规划器参数 [待校准&#64;871]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">新的清晰的代价地图异常和清晰的代价地图     [待校准&#64;873]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">新行为树节点 [待校准&#64;875]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">传感器 _ 消息/点云到传感器 _ 消息/点云2变化     [待校准&#64;885]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">控制器服务器新参数failure_tolerance     [待校准&#64;891]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">已删除BT XML启动配置     [待校准&#64;893]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Foxy.html">这个Nav2RViz面板Action反馈信息     [待校准&#64;896]</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../migration/Galactic.html">Galactic到Humble     [待校准&#64;899]</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">Smac规划器的主要改进     [待校准&#64;901]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">简单 (Python) 控制命令     [待校准&#64;933]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">减少节点和执行程序 [待校准&#64;936]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">延长BtServiceNode处理服务结果     [待校准&#64;945]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">包括新旋转垫片控制器插件     [待校准&#64;948]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">在Gazebo产生机器人     [待校准&#64;954]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">恢复行为超时 [待校准&#64;958]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">新参数 <code class="docutils literal notranslate"><span class="pre">use_final_approach_orientation</span></code> 3 2D规划器     [待校准&#64;960]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">Smac规划器2D和Theta*: 修复被忽略的目标方向     [待校准&#64;962]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">SmacPlanner2D、NavFn和Theta*: 修复小路径角案例     [待校准&#64;964]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">动态参数变更检测的变更与修复行为     [待校准&#64;966]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">动态参数 [待校准&#64;968]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">BTAction节点异常更改     [待校准&#64;974]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">BT Navigator Groot多重导航器     [待校准&#64;976]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">删除运动学限制RPP [待校准&#64;979]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">删除使用方法速度缩放参数在RPP     [待校准&#64;981]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">将AMCL运动模型重构为插件     [待校准&#64;983]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">放弃对Nav2实时Groot监控的支持     [待校准&#64;985]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">Replanning Only if Path is Invalid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">Fix CostmapLayer clearArea invert param logic   [待校准&#64;989]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">Dynamic Composition   [待校准&#64;991]</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../migration/Galactic.html">BT Cancel Node</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../commander_api/index.html">简单控制命令API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../commander_api/index.html">概述</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../commander_api/index.html">控制命令(Commander )API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../commander_api/index.html">示例和演示</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../roadmap/roadmap.html">Humble工作计划</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contribute/index.html">参与其中</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contribute/index.html">参与其中</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contribute/index.html">流程</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contribute/index.html">许可</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contribute/index.html">开发者认证 (DCO)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../about/index.html">关于和联系</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../about/related_projects.html">相关项目 [待校准&#64;267]</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../about/ros1_comparison.html">ROS到ROS2变化 [待校准&#64;307]</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../about/index.html">关于Nav2 [待校准&#64;234]</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../about/index.html">联系我们 [待校准&#64;264]</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../about/robots.html">机器人使用</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Navigation 2</a>
+      </nav>
+
+      <div class="wy-nav-content">
+
+<span style="float: right;" >
+    <a class="github-button" href="https://github.com/ros-planning/navigation.ros.org" data-color-scheme="no-preference: light; light: light; dark: dark;" data-size="large" aria-label="Edit ros-planning/navigation.ros.org on GitHub" ">Edit</a>
+</span>
+
+
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home"></a> &raquo;</li>
+      <li>首次机器人安装指南</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="first-time-robot-setup-guide">
+<span id="setup-guides"></span><h1>首次机器人安装指南<a class="headerlink" href="#first-time-robot-setup-guide" title="永久链接至标题"></a></h1>
+<p>本节是指南的集合，旨在为读者提供构建Nav2的一些好资源。本节的目标如下: <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1649">[校准&#64;首飞]</a></p>
+<ul class="simple">
+<li><p>帮助新用户在新的机器人上配置Navigation2 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1650">[校准&#64;首飞]</a></p></li>
+<li><p>帮助拥有定制机器人的人正确设置他们的机器人，以便在ROS/Navigation2中使用     <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1651">[待校准&#64;1651]</a></p></li>
+<li><p>作为更有经验的读者的清单、模板或样板参考     <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1652">[待校准&#64;1652]</a></p></li>
+<li><p>提供可以在模拟器/工具 (如Gazebo或Rviz) 上运行的示例，以指导读者即使在没有物理机器人的情况下也能了解Nav2的安装配置过程。 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1653">[校准&#64;首飞]</a></p></li>
+<li><p>关于配置功能包和集成机器人平台的不同组件 (传感器、里程计等) 的广泛的建议和技巧 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1654">[校准&#64;首飞]</a></p></li>
+</ul>
+<p>为了指导您完成机器人的首次配置，我们将学习以下主题: <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1655">[校准&#64;首飞]</a></p>
+<ul class="simple">
+<li><p>介绍TF2并设置您的机器人URDF <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1656">[校准&#64;小鱼]</a></p></li>
+<li><p>为机器人里程计设置传感器源 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1657">[校准&#64;小鱼]</a></p></li>
+<li><p>为感知模块设置传感器数据来源 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1658">[校准&#64;首飞]</a></p></li>
+<li><p>为您的机器人配置圆形或任意形状的轮廓 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1659">[校准&#64;首飞]</a></p></li>
+<li><p>为机器人的导航任务选择并设置规划器和控制器的导航插件 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1660">[校准&#64;首飞]</a></p></li>
+<li><p>使用生命周期节点管理器可以很容易地一起启动其他相关传感器或节点 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1661">[校准&#64;首飞]</a></p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">备注</p>
+<p>这些教程并不是完整的调试和配置指南，因为他们只会帮助您以基础配置将您的机器人跑起来。关于如何在机器人上定制和调试Nav2的详细讨论和指导，请参考 <a class="reference internal" href="../configuration/index.html"><span class="std std-ref">配置指南</span></a> 。 <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1662">[校准&#64;首飞]</a></p>
+</div>
+<p><strong>内容表:</strong> <a class="reference external" href="http://dev.nav2.fishros.com/calibpage/#/home?msgid=1663">[校准&#64;首飞]</a></p>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="transformation/setup_transforms.html">Setting Up Transformations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="urdf/setup_urdf.html">设置URDF</a></li>
+<li class="toctree-l1"><a class="reference internal" href="odom/setup_odom.html">里程计设置</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sensors/setup_sensors.html">设置传感器 [待校准&#64;1775]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="footprint/setup_footprint.html">建立机器人的Footprint</a></li>
+<li class="toctree-l1"><a class="reference internal" href="algorithm/select_algorithm.html">设置导航插件</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lifecycle_composition/setup_lifecycle_composition.html">设置生命周期和组合节点</a></li>
+</ul>
+</div>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; 版权所有 2020.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+
+
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+<script type="text/javascript" src="../_static/tcs_theme.js"></script>
+<script async defer src="https://buttons.github.io/buttons.js"></script>
+
+
+
+</body>
+</html>

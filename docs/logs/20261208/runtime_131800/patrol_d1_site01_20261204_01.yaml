@@ -1,0 +1,25 @@
+loop: false
+frame_id: map
+waypoint_pause_duration_sec: 3.0
+poses:
+- x: 12.184
+  y: 1.925
+  yaw: 0.0
+- x: 13.776
+  y: -7.735
+  yaw: 0.0
+- x: 9.357
+  y: -8.814
+  yaw: 0.0
+- x: 13.982
+  y: -8.352
+  yaw: 0.0
+- x: 14.342
+  y: -11.589
+  yaw: 0.0
+- x: 12.338
+  y: 1.411
+  yaw: 0.0
+- x: 15.472
+  y: 2.387
+  yaw: 0.0

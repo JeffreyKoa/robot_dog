@@ -1,0 +1,11 @@
+# 巡检航点（map 坐标系）；yaw 单位弧度
+loop: true
+frame_id: map
+waypoint_pause_duration_sec: 3.0
+# 首发/归位前等待 global_costmap(秒);默认 60;与 patrol_navigate 双订阅 costmap+costmap_raw
+global_costmap_wait_sec: 60.0
+poses:
+  - {x: 0.0, y: 0.0, yaw: 0.0}
+  - {x: 2.0, y: 0.0, yaw: 0.0}
+  - {x: 2.0, y: 2.0, yaw: 1.57}
+  - {x: 0.0, y: 2.0, yaw: 3.14}

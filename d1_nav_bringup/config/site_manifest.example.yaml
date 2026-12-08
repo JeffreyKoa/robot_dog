@@ -1,0 +1,7 @@
+# 复制为 site_manifest.yaml 并按现场填写；与 Odin .bin / Nav2 栅格图版本保持一致
+site_id: site01
+map_dir: /home/robot/maps/odin1
+map_bin: site01.bin
+nav_map_dir: /home/robot/maps
+map_yaml: site01.yaml
+notes: "建图 save 后 save_map_and_postprocess.sh 或 map_postprocess/run；兜底 map_pipeline.sh"

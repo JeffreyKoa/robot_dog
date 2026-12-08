@@ -1,0 +1,293 @@
+# ==========================================
+# d1_nav2_params_scan.yaml - D1 + Odin1 Nav2配置
+# ==========================================
+
+# ==========================================
+# 地图服务器 (Map Server)
+# ==========================================
+map_server:
+  ros__parameters:
+    use_sim_time: False
+    yaml_filename: "/home/robot/maps/map_real_0803_fix.yaml"
+
+
+# ==========================================
+# 导航器 (BT Navigator)
+# ==========================================
+bt_navigator:
+  ros__parameters:
+    use_sim_time: False
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: odin1/odometry_highfreq
+    # 不覆盖 plugin_lib_names：bt_navigator 自带 humble 默认 45 项（bt_navigator.cpp:37-87），
+    # 旧 31 项 galactic 清单会整体覆盖默认值，导致 IsPathValid/TruncatePathLocal 等
+    # humble 节点加载失败（2026-11-29 审计）。
+    bt_loop_duration: 100   # 50Hz->10Hz 减负(2026-11-30 load 22 实测,同 base 变体)
+    default_server_timeout: 1000   # 20->1000ms:高负载下 20ms 假超时致孤儿 Spin 抢底盘(2026-11-30,同 base 变体)
+    wait_for_service_timeout: 1000
+    transform_tolerance: 0.5  # 与 scan 模式 controller 对齐，避免 RemovePassedGoals 等 BT 节点用默认 0.1s 误报 TF 超时
+    # 2026-12-07 修复:同 scan360——无此键时 RewrittenYaml 静默跳过,bt_navigator 回落原生 BT。
+    default_nav_through_poses_bt_xml: ""
+
+# ==========================================
+# 控制器服务器 (Controller Server)
+# ==========================================
+controller_server:
+  ros__parameters:
+    use_sim_time: False
+    controller_frequency: 5.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    odom_topic: odin1/odometry_highfreq
+    # odom_duration 在 humble 不存在（iron 才引入），humble 由 OdomSubscriber 直读 odom_topic
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+
+    progress_checker:
+      # 只有平移才算任务进展；RotationShim 的短时朝向对齐在 15s 内应完成。
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.3
+      movement_time_allowance: 15.0
+
+    general_goal_checker:
+      stateful: True
+      plugin: "nav2_controller::PositionGoalChecker"    # 只校验XY
+      xy_goal_tolerance: 0.35   #【略微放宽】位置容差，原0.30
+      #yaw_goal_tolerance: 0.61  # ~35度，轮式底盘航向闭环难锁死过小角度
+
+    FollowPath:
+      # 外层包装插件：RotationShimController
+      plugin: "nav2_rotation_shim_controller2::RotationShimController2"
+      primary_controller: "dwb_core::DWBLocalPlanner"   # 关键：内部主控制器仍然读取本命名空间下的DWB参数
+      angular_dist_threshold: 0.61       # 只有航向差>35°才触发shim起点预旋转，避免频繁原地转
+      forward_sampling_distance: 0.5
+      rotate_to_goal_heading: False        # 关闭终点旋转，因为PositionGoalChecker不等yaw
+      rotate_to_heading_angular_vel: 0.45  # 入口旋转角速度(rad/s)；原误写 max_angular_vel 导致 1.8 默认值生效
+      max_angular_accel: 1.6
+      simulate_ahead_time: 1.0
+
+      debug_trajectory_details: True
+      min_vel_x: 0.0
+      min_vel_y: 0.0
+      max_vel_x: 0.28             # 略微降低最大速度，狭小折返区域减速，给规划器反应时间
+      max_vel_y: 0.0              # 差分机器人禁止y速度
+      max_vel_theta: 0.6          #【降低】最大旋转，原1.0，轮式差速急转易打滑/摆动
+      min_speed_xy: 0.0
+      max_speed_xy: 0.28          # 与 max_vel_x 对齐
+      min_speed_theta: 0.0
+      acc_lim_x: 1.8              # 减小加速度，不要猛冲
+      acc_lim_y: 0.0
+      acc_lim_theta: 1.8
+      decel_lim_x: -2.5           # 增大最大减速度，允许更急刹车
+      decel_lim_y: 0.0
+      decel_lim_theta: -2.0
+      vx_samples: 16              # 减少采样数量，减少候选轨迹，抑制震荡
+      vy_samples: 0               # 差分机器人y采样数量设0
+      vtheta_samples: 24          # 降低角度采样，减少震荡候选轨迹，原40
+      sim_time: 0.9               # 缩短仿真前瞻时间，减少远距离不稳定轨迹
+      # humble StandardTrajectoryGenerator 无 sim_granularity 参数，按 linear/angular_granularity 离散
+      linear_granularity: 0.05
+      angular_granularity: 0.025
+      transform_tolerance: 0.5    #【增大】缓解TF超时外推报错，原0.3
+      xy_goal_tolerance: 0.3
+      trans_stopped_velocity: 0.15    #【调小】更低速度才判定停止，原0.25
+      short_circuit_trajectory_evaluation: True
+      stateful: True
+      # DWB评价函数（Critics），用于给采样出的轨迹打分，分数越低越好
+      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      Oscillation.scale: 20.0       # Oscillation震荡惩罚权重加大，抑制来回摆动
+      BaseObstacle.scale: 18.0      # 从10提升到18，**提高障碍物惩罚权重，DWB强烈拒绝靠近障碍物的轨迹**
+      PathAlign.scale: 3.0         # 进一步压低路径跟踪权重，降低对global_plan微小变化敏感度
+      GoalAlign.scale: 2.0         # 机器人朝向对准目标的权重 【减半】原24
+      PathAlign.forward_point_distance: 0.1
+      GoalAlign.forward_point_distance: 0.1
+      PathDist.scale: 3.0          # 轨迹贴合全局路径的权重 【减半】原32
+      GoalDist.scale: 2.0          # 轨迹接近目标的权重 【减半】原24
+      RotateToGoal.scale: 2.0      # 到达目标点附近时允许原地旋转对齐的权重  DWB不再负责终点旋转，交给shim，权重压到很低
+      RotateToGoal.slowing_factor: 5.0
+      RotateToGoal.lookahead_time: -1.0
+
+# ==========================================
+# 规划器服务器 (Planner Server)
+# ==========================================
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 0.0   # 仅关闭规划耗时超限告警（0.0 不关闭重规划，重规划周期由 BT XML RateController 控制）
+    use_sim_time: False
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_smac_planner/SmacPlanner2D"
+      tolerance: 0.15                       #【减小规划器容差，原0.3，防止全局路径终点飘离航点】
+      downsample_costmap: false             # whether or not to downsample the map
+      downsampling_factor: 1                # multiplier for the resolution of the costmap layer (e.g. 2 on a 5cm costmap would be 10cm)
+      allow_unknown: true                   # 与 global_costmap.track_unknown_space=true 兼容，避免噪点/边界未知区直接规划失败
+      max_iterations: 1000000               # maximum total iterations to search for before failing (in case unreachable), set to -1 to disable
+      max_on_approach_iterations: 1000      # maximum number of iterations to attempt to reach goal once in tolerance
+      max_planning_time: 2.0                # max time in s for planner to plan, smooth
+      cost_travel_multiplier: 5.5           # 进一步加大靠近障碍物惩罚，减少多条代价接近路径
+      use_final_approach_orientation: false # Whether to set the final path pose at the goal's orientation to the requested orientation (false) or in line with the approach angle so the robot doesn't rotate to heading (true)
+      smoother:
+        max_iterations: 1200
+        w_smooth: 0.7           # 提升平滑权重，路径拐点更少
+        w_data: 0.2
+        tolerance: 1.0e-10
+
+# ==========================================
+# 行为/恢复服务器 (Behavior Server)
+# ==========================================
+behavior_server:
+  ros__parameters:
+    costmap_topic: local_costmap/costmap_raw
+    footprint_topic: local_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
+    spin:
+      plugin: "nav2_behaviors/Spin"      
+    backup:
+      plugin: "nav2_behaviors/BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors/DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors/Wait"
+    assisted_teleop:
+      plugin: "nav2_behaviors/AssistedTeleop"
+    global_frame: odom  # 必须与 local_costmap.global_frame(odom) 一致：Spin/BackUp 直接拿该帧位姿查局部代价图
+    robot_base_frame: base_link
+    transform_tolerance: 0.3
+    use_sim_time: False
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 0.8
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 2.0
+
+# ==========================================
+# 局部代价地图 (Local Costmap)
+# ==========================================
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 8.0   # 从5→8Hz，提高局部地图刷新，更快响应临时障碍物
+      publish_frequency: 2.0
+      transform_tolerance: 0.8
+      global_frame: odom  # car mode, 大约 z=-0.263m 是地面
+      robot_base_frame: base_link
+      use_sim_time: False
+      rolling_window: true
+      width: 6
+      height: 6
+      resolution: 0.05
+      # 默认合体站立轮廓750x493mm；launch按assembly_mode覆盖两张costmap footprint。
+      footprint: "[[0.375, 0.246], [0.375, -0.246], [-0.375, -0.246], [-0.375, 0.246]]"
+      robot_radius: 0.3            # 默认合体站立尺寸的后备值；运行footprint由assembly_mode决定
+      plugins: ["obstacle_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        footprint_clearing_enabled: True
+        min_obstacle_height: -0.18   
+        max_obstacle_height: 1.0  # 1.2m
+        observation_sources: odin_cloud
+        odin_cloud:
+          topic: /scan
+          sensor_frame: "lidar" 
+          min_obstacle_height: -0.18   
+          max_obstacle_height: 1.0    # 1.2m
+          obstacle_max_range: 3.0
+          obstacle_min_range: 0.28   # 略微加大最小探测距离，过滤近处墙角反光噪点
+          raytrace_max_range: 4.0
+          raytrace_min_range: 0.28      # raytrace同样提高最小距离
+          clearing: True
+          marking: True
+          inf_is_valid: true          # 致命关键：必须将 inf 视为有效空旷数据触发清除
+          data_type: "LaserScan" 
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.50    # 矩形轮廓 0.75x0.493m 外接半径 0.448m，0.28 过小易角点擦墙
+        cost_scaling_factor: 3.0  # 降低，代价衰减更平缓，障碍物远处也有代价，全局规划远离墙
+      always_send_full_costmap: True
+
+# ==========================================
+# 全局代价地图 (Global Costmap)
+# ==========================================
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      transform_tolerance: 0.8
+      global_frame: map  # 建图和导航car mode时启动odin1, map->odom是z=0m， odin1_base_link->地面约0.3m, 0.27m可能比较准确
+      robot_base_frame: base_link
+      use_sim_time: False
+      footprint: "[[0.375, 0.246], [0.375, -0.246], [-0.375, -0.246], [-0.375, 0.246]]"
+      robot_radius: 0.3            # 默认合体站立尺寸的后备值；运行footprint由assembly_mode决定
+      resolution: 0.05
+      track_unknown_space: true
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: True
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        footprint_clearing_enabled: True
+        min_obstacle_height: -0.18   
+        max_obstacle_height: 1.0  # 1.2m
+        observation_sources: odin_cloud
+        odin_cloud:
+          topic: /scan
+          sensor_frame: "lidar" 
+          min_obstacle_height: -0.18   
+          max_obstacle_height: 1.0    # 1.2m
+          obstacle_max_range: 3.0
+          obstacle_min_range: 0.28
+          raytrace_max_range: 4.0
+          raytrace_min_range: 0.28
+          clearing: True
+          marking: True
+          inf_is_valid: true          # 致命关键：必须将 inf 视为有效空旷数据触发清除
+          data_type: "LaserScan"     
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.50    # 矩形轮廓 0.75x0.493m 外接半径 0.448m，0.28 过小易角点擦墙
+        cost_scaling_factor: 3.0  # 降低，代价衰减更平缓，障碍物远处也有代价，全局规划远离墙
+      always_send_full_costmap: True
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: False
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      do_refinement: True
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: False
+    loop_rate: 10               # 降低航点检查频率，原20，避免高频读取抖动pose误判到达
+    stop_on_failure: false      # 如果前往某个航点失败，是否停止后续所有任务
+    waypoint_task_executor_plugin: "wait_at_waypoint"   # 到达航点后执行的任务
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: True
+      waypoint_pause_duration: 500    #【增大每个航点停留时间500ms，过滤pose抖动；原200】
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: False
+    smoothing_frequency: 20.0         # 平滑计算频率
+    scale_velocities: False           # 如果超出物理极限，是否等比例缩小XY速度以保持原本运动轨迹的弧度
+    feedback: "OPEN_LOOP"             # "OPEN_LOOP" (使用最后发出的指令计算) 或 "CLOSED_LOOP" (通过odom话题读取底盘真实速度计算)
+    max_velocity: [0.28, 0.0, 0.6]     # 与 DWB max_vel_x/max_vel_theta 对齐
+    min_velocity: [-0.28, 0.0, -0.6]    # 各维度的最小速度
+    max_accel: [2.0, 0.0, 2.0]        # 各维度的最大加速度
+    max_decel: [-2.0, 0.0, -2.0]      # 各维度的最大减速度（负数）
+    odom_topic: odin1/odometry_highfreq        # 仅在 CLOSED_LOOP 时使用
+    odom_duration: 0.1                # 用于缓冲里程计数据的时长
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0

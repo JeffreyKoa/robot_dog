@@ -1,0 +1,95 @@
+{
+  "traj": {
+    "samples": 2175,
+    "duration_s": 1087.0,
+    "x_min": 4.771,
+    "x_max": 14.42,
+    "y_min": -12.001,
+    "y_max": 2.112,
+    "path_m": 62.59,
+    "start_xy": [
+      4.782,
+      0.645
+    ],
+    "end_xy": [
+      11.679,
+      -0.019
+    ],
+    "near_home_pct": 6,
+    "band_x_lt_5_5": 122,
+    "band_x_5_5_9_5": 78,
+    "band_x_ge_9_5": 1975
+  },
+  "log": {
+    "log_lines": 6603,
+    "log_bytes": 1115905,
+    "cmd_vel_samples": 4813,
+    "latch1_pct": 69,
+    "latch1_zero_linear": 2959,
+    "events": {
+      "relocalization_success": 1,
+      "failed_progress": 21,
+      "backup_ok": 10,
+      "goal_succeeded": 5,
+      "goal_failed": 4,
+      "wp_done": 5,
+      "wp_abort": 1,
+      "return_home": 3,
+      "round_done": 0,
+      "latch_engaged": 24,
+      "latch_released": 24
+    },
+    "nav_goals": [
+      [
+        "14.34",
+        "-11.59"
+      ],
+      [
+        "12.34",
+        "1.41"
+      ],
+      [
+        "4.77",
+        "0.64"
+      ],
+      [
+        "4.77",
+        "0.64"
+      ],
+      [
+        "4.77",
+        "0.64"
+      ]
+    ]
+  },
+  "waypoints": [
+    [
+      12.184,
+      1.925
+    ],
+    [
+      13.776,
+      -7.735
+    ],
+    [
+      9.357,
+      -8.814
+    ],
+    [
+      13.982,
+      -8.352
+    ],
+    [
+      14.342,
+      -11.589
+    ],
+    [
+      12.338,
+      1.411
+    ],
+    [
+      15.472,
+      2.387
+    ]
+  ]
+}

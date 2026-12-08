@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>D1 导航控制台 · UI 优化效果图 v2</title>
+<!--
+  D1 控制台 UI 效果图 v2（静态原型，无后端连接）
+  布局参考行业机器人运维控制台（Formant / Grafana 风格）：
+  左侧模块导航 + 顶栏状态 + 地图视口为中心的 D1 运维主区 + 底部任务终端
+  仅字体使用系统栈（内网可用），无外部依赖。
+-->
+<style>
+  :root {
+    --bg: #0B1120;
+    --bg-deep: #0E1626;
+    --surface: #141D2E;
+    --surface-2: #1B2740;
+    --surface-3: #223049;
+    --border: #26334B;
+    --border-strong: #34435F;
+    --text: #E6EDF3;
+    --text-dim: #C3CEDE;
+    --muted: #8B98AC;
+    --muted-2: #64748B;
+    --primary: #3B82F6;
+    --primary-strong: #2563EB;
+    --cyan: #38BDF8;
+    --green: #22C55E;
+    --amber: #F59E0B;
+    --red: #EF4444;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+    --sans: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.25);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: var(--sans); font-size: 13.5px; line-height: 1.55;
+    color: var(--text); background: var(--bg);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; border-radius: 4px; }
+  .hidden { display: none !important; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+
+  /* ============ 顶栏 ============ */
+  .topbar {
+    height: 54px; display: flex; align-items: center; gap: 14px;
+    padding: 0 18px; background: rgba(13,19,34,.92);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 30; backdrop-filter: blur(6px);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .brand .logo {
+    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #1D4ED8, #0EA5E9); color: #fff; flex: none;
+  }
+  .brand .ver {
+    font-size: 11px; font-weight: 600; color: #7DD3FC; background: rgba(56,189,248,.12);
+    border: 1px solid rgba(56,189,248,.35); padding: 1px 8px; border-radius: 999px;
+  }
+  .top-group { display: flex; align-items: center; gap: 8px; }
+  .top-label { font-size: 12px; color: var(--muted); }
+  .topbar select, .topbar .wss-chip {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); padding: 5px 9px; font-size: 12.5px; font-family: var(--mono);
+  }
+  .wss-chip { color: #93C5FD !important; }
+  .conn-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.4); color: #86EFAC;
+  }
+  .conn-pill .led { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.8s infinite; }
+  .conn-pill.warn { background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.4); color: #FCD34D; }
+  .conn-pill.warn .led { background: var(--amber); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,.5);} 55% { box-shadow: 0 0 0 5px rgba(34,197,94,0);} }
+  .topbar .spacer { flex: 1; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-3); border: 1px solid var(--border-strong);
+    font-size: 12px; font-weight: 700; color: #A5B4FC; cursor: pointer;
+  }
+
+  /* ============ 布局骨架 ============ */
+  .shell { display: flex; height: calc(100vh - 54px); }
+  .sidenav {
+    width: 200px; flex: none; background: #0D1424; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 12px 10px; gap: 3px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 12px; border: none; background: transparent; color: var(--muted);
+    border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 500; text-align: left;
+    transition: background .15s, color .15s;
+  }
+  .nav-item svg { flex: none; opacity: .85; }
+  .nav-item:hover { background: #16203A; color: var(--text-dim); }
+  .nav-item.active {
+    background: rgba(59,130,246,.13); color: #BFDBFE; position: relative;
+  }
+  .nav-item.active::before {
+    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+    border-radius: 3px; background: var(--primary);
+  }
+  .nav-item .tag {
+    margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px;
+    background: rgba(56,189,248,.15); color: #7DD3FC; border: 1px solid rgba(56,189,248,.3);
+  }
+  .nav-sep { height: 1px; background: var(--border); margin: 10px 6px; }
+  .nav-foot { margin-top: auto; padding: 10px 12px; font-size: 11px; color: var(--muted-2); line-height: 1.7; }
+
+  .main { flex: 1; min-width: 0; overflow-y: auto; padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+  .view { display: none; flex-direction: column; gap: 14px; }
+  .view.active { display: flex; }
+
+  /* ============ 通用卡片 ============ */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .card-head .sub { font-size: 12px; color: var(--muted); }
+  .card-head .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  /* ============ 按钮 ============ */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-dim);
+    padding: 7px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  .btn:hover { background: var(--surface-3); border-color: #46587A; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+  .btn-primary { background: var(--primary-strong); border-color: var(--primary-strong); color: #fff; }
+  .btn-primary:hover { background: #1D4ED8; border-color: #1D4ED8; }
+  .btn-cyan { background: rgba(56,189,248,.13); border-color: rgba(56,189,248,.45); color: #7DD3FC; }
+  .btn-cyan:hover { background: rgba(56,189,248,.2); }
+  .btn-green { background: rgba(34,197,94,.13); border-color: rgba(34,197,94,.45); color: #86EFAC; }
+  .btn-green:hover { background: rgba(34,197,94,.2); }
+  .btn-danger { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.5); color: #FCA5A5; }
+  .btn-danger:hover { background: rgba(239,68,68,.18); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+  .btn.icon { padding: 6px; }
+
+  /* ============ 设备带 ============ */
+  .fleet-row { display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap; }
+  .fleet-stats {
+    display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    padding: 12px 18px; min-width: 150px;
+  }
+  .fleet-stats .big { font-size: 22px; font-weight: 700; font-family: var(--mono); }
+  .fleet-stats .big small { font-size: 12px; color: var(--muted); font-family: var(--sans); font-weight: 400; }
+  .fleet-stats .mini { font-size: 11.5px; color: var(--muted); display: flex; gap: 10px; }
+  .fleet-stats .mini b { color: var(--text-dim); font-weight: 600; }
+
+  .robot-card {
+    flex: 1; min-width: 300px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 13px 16px; cursor: pointer; position: relative;
+    box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s;
+  }
+  .robot-card:hover { border-color: var(--border-strong); }
+  .robot-card.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,.15), var(--shadow); }
+  .robot-card.offline { opacity: .8; }
+  .rc-head { display: flex; align-items: center; gap: 11px; }
+  .rc-icon {
+    width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none;
+    background: rgba(59,130,246,.12); color: #93C5FD; border: 1px solid rgba(59,130,246,.3);
+  }
+  .robot-card.offline .rc-icon { background: var(--surface-2); color: var(--muted); border-color: var(--border-strong); }
+  .rc-name { font-weight: 700; font-size: 14.5px; }
+  .rc-id { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+  .rc-right { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+    padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .badge .led { width: 6px; height: 6px; border-radius: 50%; }
+  .badge-online { background: rgba(34,197,94,.13); color: #86EFAC; border: 1px solid rgba(34,197,94,.4); }
+  .badge-online .led { background: var(--green); animation: pulse 1.8s infinite; }
+  .badge-offline { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border-strong); }
+  .badge-offline .led { background: var(--muted-2); }
+  .badge-task { background: rgba(56,189,248,.12); color: #7DD3FC; border: 1px solid rgba(56,189,248,.35); }
+  .badge-task .led { background: var(--cyan); animation: pulse 1.8s infinite; }
+  .badge-idle { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+  .rc-meta { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+  .rc-meta .mono { color: var(--text-dim); }
+
+  /* ============ 流程步骤条 ============ */
+  .stepper { display: flex; list-style: none; margin: 0; padding: 14px 18px 12px; gap: 0; overflow-x: auto; }
+  .stepper li { flex: 1; min-width: 108px; display: flex; align-items: flex-start; gap: 9px; position: relative; }
+  .stepper li:not(:last-child)::after {
+    content: ""; position: absolute; left: 26px; right: -12px; top: 13px; height: 2px;
+    background: var(--border); border-radius: 2px;
+  }
+  .stepper li.done:not(:last-child)::after { background: rgba(34,197,94,.45); }
+  .stepper li.active:not(:last-child)::after { background: linear-gradient(90deg, rgba(59,130,246,.6), var(--border)); }
+  .st-dot {
+    width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; background: var(--surface-2); color: var(--muted);
+    border: 1px solid var(--border-strong); position: relative; z-index: 1; font-family: var(--mono);
+  }
+  li.done .st-dot { background: rgba(34,197,94,.15); border-color: rgba(34,197,94,.5); color: #86EFAC; }
+  li.active .st-dot { background: var(--primary-strong); border-color: #60A5FA; color: #fff; }
+  li.active .st-dot::after {
+    content: ""; position: absolute; inset: -5px; border-radius: 50%;
+    border: 2px solid rgba(59,130,246,.5); animation: ring 1.6s infinite;
+  }
+  @keyframes ring { 0% { transform: scale(.8); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+  .st-txt b { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+  .st-txt i { font-style: normal; font-size: 11px; color: var(--muted-2); white-space: nowrap; }
+  li.done .st-txt i { color: #4ADE80; }
+  li.active .st-txt i { color: #93C5FD; }
+
+  /* ============ D1 主网格：视口 + 控制 ============ */
+  .ops-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 14px; align-items: stretch; }
+  @media (max-width: 1200px) { .ops-grid { grid-template-columns: 1fr; } }
+
+  /* 视口 */
+  .viewport-card { display: flex; flex-direction: column; overflow: hidden; }
+  .vp-tools {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .seg {
+    display: inline-flex; background: var(--bg-deep); border: 1px solid var(--border-strong);
+    border-radius: 9px; padding: 2px; gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted); padding: 5px 13px;
+    border-radius: 7px; font-size: 12.5px; font-weight: 600; transition: all .15s;
+  }
+  .seg button.active { background: var(--primary-strong); color: #fff; }
+  .vp-tools .info { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+  .vp-stage {
+    position: relative; background:
+      radial-gradient(circle at 1px 1px, rgba(148,163,184,.07) 1px, transparent 1px) 0 0 / 22px 22px,
+      var(--bg-deep);
+    min-height: 380px;
+  }
+  #mapCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+  .vp-overlay { position: absolute; display: flex; gap: 10px; flex-wrap: wrap; pointer-events: none; }
+  .vp-overlay.legend { left: 14px; bottom: 12px; }
+  .vp-overlay.coord { right: 14px; bottom: 12px; }
+  .lg-item {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted);
+    background: rgba(10,16,30,.75); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px;
+  }
+  .lg-item .sw { width: 9px; height: 9px; border-radius: 50%; }
+  .coord-chip {
+    font-family: var(--mono); font-size: 11px; color: #A5F3FC;
+    background: rgba(10,16,30,.75); border: 1px solid var(--border); border-radius: 7px; padding: 3px 10px;
+  }
+  .vp-corner {
+    position: absolute; top: 12px; right: 14px; display: flex; gap: 6px;
+  }
+  .vp-corner .btn { background: rgba(10,16,30,.75); }
+  .scan-badge {
+    position: absolute; top: 12px; left: 14px; display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(10,16,30,.75); border: 1px solid var(--border); border-radius: 999px;
+    padding: 4px 12px; font-size: 11.5px; color: #7DD3FC; font-family: var(--mono);
+  }
+  .scan-badge .led { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); animation: pulse 1.4s infinite; }
+
+  .vp-foot { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .wp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wp-row .lbl { font-size: 12px; color: var(--muted); }
+  .wp-chip {
+    display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11.5px;
+    background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 7px; padding: 3px 9px; color: var(--text-dim);
+  }
+  .wp-chip .n { color: #F87171; font-weight: 700; }
+  .wp-chip .del { border: none; background: none; color: var(--muted-2); padding: 0 2px; font-size: 13px; line-height: 1; }
+  .wp-chip .del:hover { color: #F87171; }
+  .hint { font-size: 12px; color: var(--muted); margin: 0; }
+  .chk-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+
+  /* 控制列 */
+  .ctrl-col { display: flex; flex-direction: column; gap: 14px; }
+  .ctrl-card { padding: 13px 15px; }
+  .ctrl-card .ph {
+    display: flex; align-items: baseline; gap: 8px; margin-bottom: 9px;
+  }
+  .ctrl-card .ph .no {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+    color: var(--muted);
+  }
+  .ctrl-card .ph b { font-size: 13.5px; font-weight: 700; }
+  .ctrl-card .ph .state { margin-left: auto; font-size: 11px; }
+  .ctrl-card .btns { display: flex; flex-wrap: wrap; gap: 7px; }
+  .ctrl-card .desc { font-size: 11.5px; color: var(--muted-2); margin: 8px 0 0; }
+  .danger-card { border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.04); }
+  .danger-card .ph .no { color: #FCA5A5; }
+
+  /* ============ 遥测条 ============ */
+  .tele-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tele-chip {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; min-width: 130px; flex: 1;
+  }
+  .tele-chip .k { font-size: 10.5px; color: var(--muted-2); letter-spacing: .05em; display: flex; align-items: center; gap: 5px; }
+  .tele-chip .v { font-family: var(--mono); font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+  .tele-chip .v .ok { color: #4ADE80; }
+  .tele-chip .v .warn { color: #FCD34D; }
+
+  /* ============ 终端 ============ */
+  .terminal-card { overflow: hidden; }
+  .term-head {
+    display: flex; align-items: center; gap: 4px; padding: 6px 10px 0;
+    border-bottom: 1px solid var(--border); background: #0A101E;
+  }
+  .tterm-tab {
+    border: none; background: transparent; color: var(--muted); padding: 8px 14px;
+    font-size: 12.5px; font-weight: 600; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent;
+  }
+  .tterm-tab.active { color: #93C5FD; border-bottom-color: var(--primary); background: rgba(59,130,246,.08); }
+  .term-head .right { margin-left: auto; display: flex; gap: 6px; padding-bottom: 6px; }
+  .term-body {
+    margin: 0; padding: 13px 16px; background: #0A101E; color: #A7F3D0;
+    font-family: var(--mono); font-size: 12px; line-height: 1.7;
+    height: 190px; overflow-y: auto; white-space: pre-wrap;
+  }
+  .term-body .t { color: #64748B; }
+  .term-body .tag-b { color: #7DD3FC; }
+  .term-body .tag-ok { color: #4ADE80; }
+  .term-body .tag-w { color: #FCD34D; }
+
+  /* ============ 表格（任务历史） ============ */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .tbl th {
+    text-align: left; font-size: 11px; color: var(--muted-2); font-weight: 600; letter-spacing: .04em;
+    padding: 9px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .tbl td { padding: 9px 14px; border-bottom: 1px solid var(--border); font-family: var(--mono); }
+  .tbl td .sans { font-family: var(--sans); }
+  .tbl tr:last-child td { border-bottom: none; }
+  .pill { font-family: var(--sans); font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .pill-ok { background: rgba(34,197,94,.13); color: #86EFAC; }
+  .pill-run { background: rgba(59,130,246,.15); color: #93C5FD; }
+  .pill-fail { background: rgba(239,68,68,.13); color: #FCA5A5; }
+
+  /* ============ 监控 / 气体页 ============ */
+  .cam-grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 14px; }
+  @media (max-width: 1100px) { .cam-grid { grid-template-columns: 1fr; } }
+  .cam-stage {
+    position: relative; background: #05080F; border-radius: 0 0 var(--radius) var(--radius);
+    min-height: 380px; display: grid; place-items: center; overflow: hidden;
+    border-top: 1px solid var(--border);
+  }
+  .cam-empty { text-align: center; color: var(--muted-2); font-size: 12.5px; }
+  .cam-osd {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 8px; align-items: center;
+    font-family: var(--mono); font-size: 11px; color: #FCA5A5;
+  }
+  .cam-osd .rec { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .cam-osd .ts { color: #CBD5E1; }
+  .ptz-wrap { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .ptz-grid { display: grid; grid-template-columns: repeat(3, 56px); gap: 7px; justify-content: center; }
+  .ptz-grid button {
+    height: 44px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-strong);
+    color: var(--text-dim); display: grid; place-items: center; transition: background .12s;
+  }
+  .ptz-grid button:hover { background: var(--surface-3); }
+  .ptz-grid button:active { background: var(--primary-strong); border-color: var(--primary); }
+  .ptz-grid .stop { color: #FCD34D; }
+  .range-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .range-row input[type=range] { flex: 1; accent-color: var(--primary); }
+  .preset-row { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  .gas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 11px; padding: 15px 16px; }
+  .gas-card {
+    background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 11px; padding: 11px 13px;
+  }
+  .gas-card .lbl { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .gas-card .val { font-family: var(--mono); font-size: 21px; font-weight: 700; margin: 3px 0 1px; }
+  .gas-card .unit { font-size: 10.5px; color: var(--muted-2); font-family: var(--mono); }
+  .gas-card .bar { height: 4px; border-radius: 4px; background: var(--bg-deep); margin-top: 8px; overflow: hidden; }
+  .gas-card .bar i { display: block; height: 100%; border-radius: 4px; background: var(--green); }
+  .gas-card.warn { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.06); }
+  .gas-card.warn .bar i { background: var(--amber); }
+  .gas-card.warn .val { color: #FCD34D; }
+  .gas-card.alert { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.07); }
+  .gas-card.alert .bar i { background: var(--red); }
+  .gas-card.alert .val { color: #FCA5A5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+    </span>
+    D1 导航控制台
+    <span class="ver">UI 效果图 v2 · 静态原型</span>
+  </div>
+
+  <div class="top-group">
+    <span class="top-label">站点</span>
+    <select id="site" title="站点名">
+      <option>site01</option>
+      <option>site02</option>
+    </select>
+  </div>
+
+  <div class="top-group">
+    <span class="top-label">Agent 入口</span>
+    <span class="wss-chip">wss://console.lan:8090/ws/agent</span>
+  </div>
+
+  <span class="conn-pill"><span class="led"></span>Agent 链路正常</span>
+  <span class="top-label mono">自动刷新 5s</span>
+
+  <div class="spacer"></div>
+  <button class="btn btn-sm btn-ghost" title="立即刷新设备与状态">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    刷新
+  </button>
+  <div class="avatar" title="admin · 退出登录">A</div>
+</header>
+
+<div class="shell">
+  <!-- ==================== 侧栏导航 ==================== -->
+  <nav class="sidenav" aria-label="模块导航">
+    <button class="nav-item active" data-view="ops" onclick="showView('ops')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+      D1 运维
+    </button>
+    <button class="nav-item" data-view="cam" onclick="showView('cam')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg>
+      现场监控
+    </button>
+    <button class="nav-item" data-view="gas" onclick="showView('gas')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      气体检测
+    </button>
+    <button class="nav-item" data-view="jobs" onclick="showView('jobs')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+      任务历史
+      <span class="tag">新增</span>
+    </button>
+    <div class="nav-sep"></div>
+    <div class="nav-foot">
+      site01 · 2 台设备<br />
+      数据目录 data/maps<br />
+      v2 效果图 · 2026-11-29
+    </div>
+  </nav>
+
+  <!-- ==================== 主区 ==================== -->
+  <main class="main">
+
+    <!-- ============ 视图：D1 运维 ============ -->
+    <section id="view-ops" class="view active">
+
+      <!-- 设备带 -->
+      <div class="fleet-row">
+        <div class="card fleet-stats">
+          <div class="big">1<small> / 2 在线</small></div>
+          <div class="mini"><span>建图中 <b>1</b></span><span>巡航 <b>0</b></span><span>告警 <b style="color:#FCD34D">1</b></span></div>
+        </div>
+
+        <div class="robot-card selected" role="button" tabindex="0" aria-pressed="true">
+          <div class="rc-head">
+            <span class="rc-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div>
+              <div class="rc-name">D1-01 <span class="badge badge-task" style="margin-left:6px"><span class="led"></span>建图中</span></div>
+              <div class="rc-id">d1_site01 · d1-robot-01</div>
+            </div>
+            <div class="rc-right">
+              <span class="badge badge-online"><span class="led"></span>在线</span>
+              <span class="mono" style="font-size:11px;color:var(--muted)">心跳 3s 前</span>
+            </div>
+          </div>
+          <div class="rc-meta">
+            <span>站点 <span class="mono">site01</span></span>
+            <span>Odin <span class="mono">运行中</span></span>
+            <span>地图 <span class="mono">12.4 MB</span></span>
+            <span>航点 <span class="mono">6</span></span>
+          </div>
+        </div>
+
+        <div class="robot-card offline" role="button" tabindex="0" aria-pressed="false">
+          <div class="rc-head">
+            <span class="rc-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div>
+              <div class="rc-name">D1-02 <span class="badge badge-idle" style="margin-left:6px">空闲</span></div>
+              <div class="rc-id">d1_site02 · d1-robot-02</div>
+            </div>
+            <div class="rc-right">
+              <span class="badge badge-offline"><span class="led"></span>离线</span>
+              <span class="mono" style="font-size:11px;color:var(--muted)">128s 无心跳</span>
+            </div>
+          </div>
+          <div class="rc-meta">
+            <span>站点 <span class="mono">site02</span></span>
+            <span style="color:#FCD34D">SSH 可达 · Agent 未连上</span>
+            <button class="btn btn-sm" style="margin-left:auto">连接 Agent</button>
+            <button class="btn btn-sm btn-ghost">仅重启</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 设备头 + 流程步骤条 -->
+      <div class="card">
+        <div class="card-head" style="border-bottom:none;padding-bottom:2px">
+          <h2>当前操作：<span style="color:#93C5FD">D1-01</span> <span class="mono muted" style="font-weight:400;font-size:12px">d1_site01</span></h2>
+          <span class="sub">推荐流程自左向右，危险操作集中在右侧「危险区」</span>
+          <div class="right">
+            <button class="btn btn-sm btn-ghost">切换设备 ▾</button>
+          </div>
+        </div>
+        <ol class="stepper" aria-label="建图巡航推荐流程">
+          <li class="done"><span class="st-dot">✓</span><div class="st-txt"><b>① 环境检查</b><i>pkg / USB / SDK 通过</i></div></li>
+          <li class="active"><span class="st-dot">2</span><div class="st-txt"><b>② 建图 SLAM</b><i>进行中 · 8s 刷新</i></div></li>
+          <li><span class="st-dot">3</span><div class="st-txt"><b>③ 保存地图</b><i>待执行</i></div></li>
+          <li><span class="st-dot">4</span><div class="st-txt"><b>④ 转栅格</b><i>待执行</i></div></li>
+          <li><span class="st-dot">5</span><div class="st-txt"><b>⑤ 航点</b><i>已缓存 6 点</i></div></li>
+          <li><span class="st-dot">6</span><div class="st-txt"><b>⑥ 巡航</b><i>待执行</i></div></li>
+        </ol>
+      </div>
+
+      <!-- 主网格：地图视口 + 控制列 -->
+      <div class="ops-grid">
+
+        <!-- 地图视口 -->
+        <div class="card viewport-card">
+          <div class="vp-tools">
+            <div class="seg" role="tablist" aria-label="视口模式">
+              <button id="modeMapBtn" class="active" onclick="setVpMode('map')">定位地图</button>
+              <button id="modeScanBtn" onclick="setVpMode('scan')">建图预览</button>
+            </div>
+            <span class="info">site01 · 0.05 m/px · 480×360</span>
+            <span style="flex:1"></span>
+            <button class="btn btn-sm btn-ghost" title="刷新地图">⟳ 刷新</button>
+            <button class="btn btn-sm btn-ghost" title="全屏">⛶ 全屏</button>
+          </div>
+
+          <div class="vp-stage">
+            <canvas id="mapCanvas" width="960" height="630" aria-label="栅格地图视口"></canvas>
+            <span class="scan-badge" id="scanBadge"><span class="led"></span>SLAM LIVE · 覆盖 62%</span>
+            <div class="vp-corner">
+              <button class="btn btn-sm icon" title="居中到机器狗">◎</button>
+            </div>
+            <div class="vp-overlay legend">
+              <span class="lg-item"><span class="sw" style="background:#38BDF8"></span>出发点 H</span>
+              <span class="lg-item"><span class="sw" style="background:#22C55E"></span>机器狗位姿</span>
+              <span class="lg-item"><span class="sw" style="background:#F87171"></span>航点（点击地图添加）</span>
+              <span class="lg-item"><span class="sw" style="background:#60A5FA;opacity:.7"></span>巡航路径</span>
+            </div>
+            <div class="vp-overlay coord">
+              <span class="coord-chip">x 2.35 · y 1.18 · yaw 43.2°</span>
+            </div>
+          </div>
+
+          <div class="vp-foot">
+            <div class="wp-row">
+              <button class="btn btn-sm" id="addWpBtn" onclick="toggleAddWp()">＋ 添加航点</button>
+              <button class="btn btn-sm btn-ghost" onclick="clearWpDemo()">清空</button>
+              <label class="chk-inline"><input type="checkbox" />循环巡航</label>
+              <span style="flex:1"></span>
+              <button class="btn btn-sm btn-ghost">仅保存本地</button>
+              <button class="btn btn-sm btn-primary">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+                保存并下发
+              </button>
+            </div>
+            <div class="wp-row" id="wpChips">
+              <span class="lbl">航点</span>
+            </div>
+            <p class="hint">绿点为机器狗实时位姿（4s 轮询）；蓝色 H 为本次出发点；跑完自动归位，勾选「循环巡航」可持续执行。</p>
+          </div>
+        </div>
+
+        <!-- 控制列 -->
+        <div class="ctrl-col">
+          <div class="card ctrl-card">
+            <div class="ph"><span class="no">PHASE 01</span><b>准备</b><span class="state" style="color:#4ADE80">✓ 已检查</span></div>
+            <div class="btns">
+              <button class="btn btn-sm">环境检查</button>
+              <button class="btn btn-sm">连接 Agent</button>
+              <button class="btn btn-sm btn-ghost">仅重启 Agent</button>
+            </div>
+            <p class="desc">检查工作空间 / Odin USB / host_sdk；Agent 离线时先「连接 Agent」（SSH 部署，上限 120s）。</p>
+          </div>
+
+          <div class="card ctrl-card">
+            <div class="ph"><span class="no">PHASE 02</span><b>建图 · Odin SLAM</b><span class="state" style="color:#93C5FD">● 进行中</span></div>
+            <div class="btns">
+              <button class="btn btn-sm btn-cyan">▶ 开始建图</button>
+              <button class="btn btn-sm btn-cyan">保存地图</button>
+              <button class="btn btn-sm btn-cyan">■ 结束建图</button>
+              <button class="btn btn-sm">转栅格</button>
+            </div>
+            <p class="desc">开始建图后视口自动切到「建图预览」，约 8s 刷新俯视点云；保存落盘 .bin 后再转栅格。</p>
+          </div>
+
+          <div class="card ctrl-card">
+            <div class="ph"><span class="no">PHASE 03</span><b>导航 / 巡航</b><span class="state muted">○ 待执行</span></div>
+            <div class="btns">
+              <button class="btn btn-sm btn-green">▶ 开始导航/巡航</button>
+              <button class="btn btn-sm">⌂ 归位</button>
+              <button class="btn btn-sm btn-ghost">地图与航点</button>
+            </div>
+            <p class="desc">1 个或多个航点均可；开始巡航后终端自动跟踪 patrol_log。</p>
+          </div>
+
+          <div class="card ctrl-card danger-card">
+            <div class="ph"><span class="no">DANGER ZONE</span><b>危险操作</b></div>
+            <div class="btns">
+              <button class="btn btn-sm btn-danger">恢复遥控</button>
+              <button class="btn btn-sm btn-danger">■ 停栈（切换阶段）</button>
+            </div>
+            <p class="desc">停栈将结束建图/巡航并关闭 Odin 进程；执行前二次确认。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 遥测条 -->
+      <div class="tele-bar">
+        <div class="tele-chip"><div class="k">位姿 POSE</div><div class="v">x 2.35 · y 1.18 · 43.2°</div></div>
+        <div class="tele-chip"><div class="k">心跳 HEARTBEAT</div><div class="v"><span class="ok">3s 前</span> · 正常</div></div>
+        <div class="tele-chip"><div class="k">地图 MAP</div><div class="v">site01 · 12.4 MB</div></div>
+        <div class="tele-chip"><div class="k">航点 WAYPOINTS</div><div class="v">6 · <span class="ok">已下发</span></div></div>
+        <div class="tele-chip"><div class="k">出发点 HOME</div><div class="v"><span class="ok">Ⓗ 已记录</span> 1.02, 0.55</div></div>
+        <div class="tele-chip"><div class="k">Agent WSS</div><div class="v"><span class="ok">已连接</span> · 12ms</div></div>
+      </div>
+
+      <!-- 任务终端 -->
+      <div class="card terminal-card">
+        <div class="term-head">
+          <button class="tterm-tab active" data-pane="pane-out" onclick="tterm(this)">命令输出</button>
+          <button class="tterm-tab" data-pane="pane-log" onclick="tterm(this)">巡航日志</button>
+          <button class="tterm-tab" data-pane="pane-hist" onclick="tterm(this)">任务历史</button>
+          <div class="right">
+            <button class="btn btn-sm btn-ghost" title="复制日志">复制</button>
+            <button class="btn btn-sm btn-ghost" title="清屏">清空</button>
+          </div>
+        </div>
+        <pre class="term-body" id="pane-out"><span class="t">14:32:05</span>  <span class="tag-b">[job-3f2a]</span> start_mapping 下发 → d1_site01（站点 site01）
+<span class="t">14:32:07</span>  <span class="tag-b">[ssh]</span> Odin SLAM 拉起：ros2 launch d1_nav_bringup odin_mapping.launch.py
+<span class="t">14:32:12</span>  <span class="tag-ok">[slam]</span> odom frame 就绪 · TF map→odom OK
+<span class="t">14:32:18</span>  <span class="tag-b">[slam]</span> 已扫描 41.2 m² · 点云 12.4 MB · 覆盖 62%
+<span class="t">14:32:26</span>  <span class="tag-w">[warn]</span> 局部区域点云稀疏（玻璃幕墙？），建议补扫
+<span class="t">14:32:31</span>  <span class="tag-ok">[job-3f2a]</span> status=running · exit=—</pre>
+        <pre class="term-body hidden" id="pane-log"><span class="t">14:35:01</span>  cruise: wp1 → wp2  · x=1.20 y=3.40 · 剩余 5 点
+<span class="t">14:35:41</span>  arrive wp2 · 停留 3.0s · <span class="tag-ok">Goal SUCCEEDED</span>
+<span class="t">14:36:22</span>  cruise: wp2 → wp3 · 避障 1 次（行人）
+<span class="t">14:37:05</span>  arrive wp3 · <span class="tag-ok">Goal SUCCEEDED</span>
+<span class="t">14:37:44</span>  cruise: wp3 → home · 预计 40s</pre>
+        <div class="term-body hidden" id="pane-hist">
+          <table class="tbl">
+            <tr><th>时间</th><th>任务</th><th>设备</th><th>状态</th><th>耗时</th><th></th></tr>
+            <tr><td>14:32:05</td><td>start_mapping</td><td>d1_site01</td><td><span class="pill pill-run">运行中</span></td><td>03:12</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+            <tr><td>14:21:47</td><td>env_probe</td><td>d1_site01</td><td><span class="pill pill-ok">成功</span></td><td>00:06</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+            <tr><td>14:20:11</td><td>reconnect deploy</td><td>d1_site02</td><td><span class="pill pill-fail">失败</span></td><td>02:00</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+            <tr><td>11:02:33</td><td>start_patrol</td><td>d1_site01</td><td><span class="pill pill-ok">成功</span></td><td>12:41</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 视图：现场监控 ============ -->
+    <section id="view-cam" class="view">
+      <div class="cam-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>守望者球形摄像机 · 现场监控</h2>
+            <span class="sub">与顶栏「站点」联动 · ffmpeg 拉流</span>
+            <div class="right">
+              <span class="badge badge-online"><span class="led"></span>RTSP 已连接</span>
+              <button class="btn btn-sm">开始播放</button>
+              <button class="btn btn-sm btn-ghost">停止</button>
+            </div>
+          </div>
+          <div class="cam-stage">
+            <div class="cam-osd"><span class="rec"></span>LIVE <span class="ts">2026-11-29 14:38:22 · cam-site01</span></div>
+            <div class="cam-empty">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg><br />
+              RTSP 预览区 · 1.5s/帧 · SW-MIP7425MD
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>云台 PTZ</h2><span class="sub">ISAPI · 长按连续控制</span></div>
+          <div class="ptz-wrap">
+            <div class="ptz-grid">
+              <span></span>
+              <button title="上">▲</button>
+              <span></span>
+              <button title="左">◀</button>
+              <button class="stop" title="停止">■</button>
+              <button title="右">▶</button>
+              <span></span>
+              <button title="下">▼</button>
+              <span></span>
+            </div>
+            <div class="range-row">
+              <span>速度</span>
+              <input type="range" min="1" max="100" value="40" />
+              <span class="mono">40</span>
+            </div>
+            <div class="ptz-grid">
+              <button title="变倍 +" style="grid-column:span 3;font-size:12px">变倍 ＋</button>
+              <button title="变倍 −" style="grid-column:span 3;font-size:12px">变倍 −</button>
+            </div>
+            <div class="preset-row">
+              <span class="hint" style="width:100%">预置位</span>
+              <button class="btn btn-sm">预置 1</button>
+              <button class="btn btn-sm">预置 2</button>
+              <button class="btn btn-sm">预置 3</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 视图：气体检测 ============ -->
+    <section id="view-gas" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>MSM-TPCVF 多合一气体 · 随机器狗</h2>
+          <span class="sub">模组 USB 接 D1 Type-C · 经 Agent 串口读取（424D / Modbus）</span>
+          <div class="right">
+            <span class="badge badge-online"><span class="led"></span>采集 5s</span>
+            <button class="btn btn-sm btn-primary">开始采集</button>
+            <button class="btn btn-sm">停止</button>
+            <button class="btn btn-sm btn-ghost">单次读取</button>
+          </div>
+        </div>
+        <div class="gas-grid">
+          <div class="gas-card warn">
+            <div class="lbl"><span>PM2.5</span><span>▲ 偏高</span></div>
+            <div class="val">96.4</div><div class="unit">μg/m³ · 阈值 75</div>
+            <div class="bar"><i style="width:64%"></i></div>
+          </div>
+          <div class="gas-card">
+            <div class="lbl"><span>CO₂</span><span>正常</span></div>
+            <div class="val">612</div><div class="unit">ppm · 阈值 1000</div>
+            <div class="bar"><i style="width:31%"></i></div>
+          </div>
+          <div class="gas-card">
+            <div class="lbl"><span>TVOC</span><span>正常</span></div>
+            <div class="val">0.42</div><div class="unit">ppm</div>
+            <div class="bar"><i style="width:22%"></i></div>
+          </div>
+          <div class="gas-card">
+            <div class="lbl"><span>HCHO</span><span>正常</span></div>
+            <div class="val">0.03</div><div class="unit">mg/m³</div>
+            <div class="bar"><i style="width:15%"></i></div>
+          </div>
+          <div class="gas-card">
+            <div class="lbl"><span>温度</span><span>—</span></div>
+            <div class="val">24.6</div><div class="unit">℃</div>
+            <div class="bar"><i style="width:45%"></i></div>
+          </div>
+          <div class="gas-card">
+            <div class="lbl"><span>湿度</span><span>—</span></div>
+            <div class="val">58.2</div><div class="unit">%RH</div>
+            <div class="bar"><i style="width:58%"></i></div>
+          </div>
+          <div class="gas-card">
+            <div class="lbl"><span>PM10</span><span>正常</span></div>
+            <div class="val">112.0</div><div class="unit">μg/m³</div>
+            <div class="bar"><i style="width:48%"></i></div>
+          </div>
+        </div>
+        <div class="card-head" style="border-top:1px solid var(--border);border-bottom:none">
+          <span class="sub mono">MSM-TPCVF · 424D · /dev/ttyACM0 · 更新 14:38:20</span>
+          <div class="right"><span class="hint">协议见 docs/offline/sense（盛世物联 V2.2.1）</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 视图：任务历史（新增建议） ============ -->
+    <section id="view-jobs" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>任务历史</h2>
+          <span class="sub">全部 runbook / reconnect / 航点下发记录（数据源 /api/jobs）</span>
+          <div class="right">
+            <select class="btn btn-sm" style="padding-right:26px"><option>全部设备</option><option>d1_site01</option><option>d1_site02</option></select>
+            <select class="btn btn-sm" style="padding-right:26px"><option>全部状态</option><option>成功</option><option>失败</option><option>运行中</option></select>
+          </div>
+        </div>
+        <table class="tbl">
+          <tr><th>时间</th><th>任务</th><th>设备</th><th>站点</th><th>状态</th><th>耗时</th><th>发起人</th><th></th></tr>
+          <tr><td>14:32:05</td><td>start_mapping</td><td>d1_site01</td><td>site01</td><td><span class="pill pill-run">运行中</span></td><td>03:12</td><td class="sans">admin</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+          <tr><td>14:21:47</td><td>env_probe</td><td>d1_site01</td><td>site01</td><td><span class="pill pill-ok">成功</span></td><td>00:06</td><td class="sans">admin</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+          <tr><td>14:20:11</td><td>reconnect (deploy)</td><td>d1_site02</td><td>site02</td><td><span class="pill pill-fail">失败</span></td><td>02:00</td><td class="sans">admin</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+          <tr><td>14:12:38</td><td>waypoints push (6)</td><td>d1_site01</td><td>site01</td><td><span class="pill pill-ok">成功</span></td><td>00:02</td><td class="sans">admin</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+          <tr><td>11:02:33</td><td>start_patrol</td><td>d1_site01</td><td>site01</td><td><span class="pill pill-ok">成功</span></td><td>12:41</td><td class="sans">admin</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+          <tr><td>10:47:09</td><td>map_pipeline</td><td>d1_site01</td><td>site01</td><td><span class="pill pill-ok">成功</span></td><td>00:48</td><td class="sans">admin</td><td><button class="btn btn-sm btn-ghost">日志</button></td></tr>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  /* ---------- 视图切换 ---------- */
+  function showView(v) {
+    document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+    document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  }
+
+  /* ---------- 终端标签 ---------- */
+  function tterm(btn) {
+    document.querySelectorAll('.tterm-tab').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.term-body, #pane-hist').forEach(p => p.classList.add('hidden'));
+    document.getElementById(btn.dataset.pane).classList.remove('hidden');
+  }
+
+  /* ---------- 伪地图绘制（原型示意） ---------- */
+  const S = 1.5; // 640x420 逻辑坐标 -> 960x630
+  const cv = document.getElementById('mapCanvas');
+  const ctx = cv.getContext('2d');
+  let vpMode = 'map';
+  let addMode = false;
+  let wps = [
+    { x: 110, y: 110 }, { x: 300, y: 90 }, { x: 500, y: 120 },
+    { x: 520, y: 330 }, { x: 350, y: 310 }, { x: 150, y: 320 },
+  ];
+  const COLORS = {
+    unknown: '#0E1626', free: '#1D2A44', wall: '#8FA6C9', furn: '#16223A',
+    path: 'rgba(96,165,250,.65)', home: '#38BDF8', robot: '#22C55E', wp: '#F87171',
+  };
+
+  function seeded(seed) { let t = seed; return () => (t = (t * 9301 + 49297) % 233280) / 233280; }
+
+  function drawBase(freeColor) {
+    ctx.fillStyle = COLORS.unknown; ctx.fillRect(0, 0, 640, 420);
+    // 房间 + 走廊
+    const rooms = [[40,30,160,160],[200,30,180,160],[380,30,220,160],[40,230,220,160],[260,230,180,160],[440,230,160,160]];
+    ctx.fillStyle = freeColor;
+    rooms.forEach(r => ctx.fillRect(...r));
+    ctx.fillRect(40, 190, 560, 40);
+    // 家具杂点
+    const rnd = seeded(7);
+    ctx.fillStyle = COLORS.furn;
+    for (let i = 0; i < 26; i++) {
+      const r = rooms[Math.floor(rnd() * rooms.length)];
+      ctx.fillRect(r[0] + 12 + rnd() * (r[2] - 30), r[1] + 12 + rnd() * (r[3] - 30), 10 + rnd() * 22, 6 + rnd() * 16);
+    }
+    // 墙体（带门口缺口）
+    ctx.strokeStyle = COLORS.wall; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.strokeRect(40, 30, 560, 360);
+    const seg = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+    // 上排房间下墙 y=190（门口 100-130 / 280-310 / 480-510）
+    seg(40,190,100,190); seg(130,190,280,190); seg(310,190,480,190); seg(510,190,600,190);
+    // 下排房间上墙 y=230（门口 140-170 / 330-360 / 510-540）
+    seg(40,230,140,230); seg(170,230,330,230); seg(360,230,510,230); seg(540,230,600,230);
+    // 竖隔墙
+    seg(200,30,200,190); seg(380,30,380,190); seg(260,230,260,390); seg(440,230,440,390);
+  }
+
+  function drawMarkerHome() {
+    ctx.fillStyle = COLORS.home;
+    ctx.beginPath(); ctx.arc(70, 210, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0B1120'; ctx.font = 'bold 11px monospace'; ctx.fillText('H', 70 - 4, 210 + 4);
+  }
+  function drawMarkerRobot() {
+    ctx.strokeStyle = COLORS.robot; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(330, 210);
+    ctx.lineTo(330 + Math.cos(-0.35) * 26, 210 + Math.sin(-0.35) * 26); ctx.stroke();
+    ctx.fillStyle = COLORS.robot;
+    ctx.beginPath(); ctx.arc(330, 210, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(34,197,94,.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(330, 210, 14, 0, Math.PI * 2); ctx.stroke();
+  }
+  function drawPath() {
+    ctx.strokeStyle = COLORS.path; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+    const pts = [[110,110],[110,210],[300,210],[500,210],[500,120]];
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.stroke();
+    ctx.beginPath();
+    [[500,210],[520,330],[350,310],[150,320],[150,210]].forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function drawWps() {
+    wps.forEach((p, i) => {
+      ctx.fillStyle = COLORS.wp;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#60A5FA'; ctx.font = 'bold 12px monospace';
+      ctx.fillText(String(i + 1), p.x + 8, p.y - 6);
+    });
+  }
+  function drawScanOverlay() {
+    // 已扫描区域着色（示意：上半区 + 走廊）
+    ctx.fillStyle = 'rgba(56,189,248,.10)';
+    ctx.fillRect(40, 30, 560, 160); ctx.fillRect(40, 190, 560, 40);
+    const rnd = seeded(21);
+    ctx.fillStyle = 'rgba(125,211,252,.5)';
+    for (let i = 0; i < 220; i++) {
+      const x = 50 + rnd() * 540, y = 38 + rnd() * 186;
+      ctx.fillRect(x, y, 1.6, 1.6);
+    }
+    // 扫描扇形
+    const a = (Date.now() / 900) % (Math.PI * 2);
+    const g = ctx.createRadialGradient(330, 210, 6, 330, 210, 90);
+    g.addColorStop(0, 'rgba(56,189,248,.22)'); g.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(330, 210); ctx.arc(330, 210, 90, a, a + 0.9); ctx.closePath(); ctx.fill();
+  }
+
+  function redraw() {
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (vpMode === 'map') {
+      drawBase(COLORS.free);
+      drawPath(); drawWps(); drawMarkerHome(); drawMarkerRobot();
+    } else {
+      drawBase('#223049');
+      drawScanOverlay(); drawMarkerRobot();
+    }
+  }
+  redraw();
+  setInterval(() => { if (vpMode === 'scan') redraw(); }, 120); // 建图模式扇形微动
+
+  /* ---------- 视口模式 ---------- */
+  function setVpMode(m) {
+    vpMode = m;
+    document.getElementById('modeMapBtn').classList.toggle('active', m === 'map');
+    document.getElementById('modeScanBtn').classList.toggle('active', m === 'scan');
+    document.getElementById('scanBadge').classList.toggle('hidden', m !== 'scan');
+    redraw();
+  }
+
+  /* ---------- 航点交互演示 ---------- */
+  function renderWpChips() {
+    const row = document.getElementById('wpChips');
+    row.innerHTML = '<span class="lbl">航点</span>' + (wps.length
+      ? wps.map((p, i) => `<span class="wp-chip"><span class="n">${i + 1}</span>(${(p.x / 640 * 24).toFixed(2)}, ${(p.y / 640 * 24).toFixed(2)})<button class="del" title="删除" onclick="rmWp(${i})">✕</button></span>`).join('')
+      : '<span class="hint">暂无航点，点击地图添加</span>');
+  }
+  function rmWp(i) { wps.splice(i, 1); renderWpChips(); redraw(); }
+  function clearWpDemo() { wps = []; renderWpChips(); redraw(); }
+  function toggleAddWp() {
+    addMode = !addMode;
+    document.getElementById('addWpBtn').classList.toggle('btn-primary', addMode);
+    document.getElementById('addWpBtn').textContent = addMode ? '点击地图放置…' : '＋ 添加航点';
+  }
+  cv.addEventListener('click', ev => {
+    if (!addMode || vpMode !== 'map') return;
+    const r = cv.getBoundingClientRect();
+    const mx = ((ev.clientX - r.left) / r.width) * 640;
+    const my = ((ev.clientY - r.top) / r.height) * 420;
+    wps.push({ x: +mx.toFixed(1), y: +my.toFixed(1) });
+    renderWpChips(); redraw();
+  });
+
+  renderWpChips();
+  setVpMode('scan'); // 默认演示建图预览（与步骤条「建图中」一致）
+</script>
+</body>
+</html>

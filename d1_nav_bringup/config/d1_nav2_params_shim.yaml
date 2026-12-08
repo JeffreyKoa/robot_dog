@@ -1,0 +1,375 @@
+# ==========================================
+# d1_nav2_params_shim.yaml - D1 + Odin1 Nav2配置（RotationShim 单变量 A/B 对照版）
+# 相对 d1_nav2_params.yaml 仅外包 RotationShimController2，其余 DWB/costmap/odom 参数保持一致
+# 启动参数: nav_param_suff:=shim
+# ==========================================
+
+# ==========================================
+# 地图服务器 (Map Server)
+# ==========================================
+map_server:
+  ros__parameters:
+    use_sim_time: False
+    yaml_filename: "/home/robot/maps/map_real_0803_fix.yaml"
+
+
+# ==========================================
+# 导航器 (BT Navigator)
+# ==========================================
+bt_navigator:
+  ros__parameters:
+    use_sim_time: False
+    global_frame: map
+    robot_base_frame: base_link
+    odom_topic: odin1/odometry
+    # 不覆盖 plugin_lib_names：bt_navigator 自带 humble 默认 45 项（bt_navigator.cpp:37-87），
+    # 旧 31 项 galactic 清单会整体覆盖默认值，导致 IsPathValid/TruncatePathLocal 等
+    # humble 节点加载失败（2026-11-29 审计）。enable_groot_* 为 galactic 专有参数，
+    # humble 无此参数，一并移除。
+    # 2026-11-30 巡航审计修正：
+    # 1) bt_loop_duration 20->100ms（50Hz->10Hz），消除 6 核板卡 50% 单核占用与刷屏；
+    # 2) default_server_timeout 20->1000ms：20ms 在高负载下极易假超时，且 BtActionNode
+    #    拿不到 goal_handle 无法取消已发请求，造成 wait/backup/spin 并发与孤儿 Spin 抢底盘！
+    bt_loop_duration: 100
+    default_server_timeout: 1000
+    wait_for_service_timeout: 1000
+    # 2026-12-07 修复:同 scan360——无此键时 RewrittenYaml 静默跳过,bt_navigator 回落原生 BT。
+    default_nav_through_poses_bt_xml: ""
+    transform_tolerance: 0.3  # 与 controller/behavior 对齐，避免 RemovePassedGoals 等 BT 节点用默认 0.1s 误报 TF 超时
+
+# ==========================================
+# 控制器服务器 (Controller Server)
+# ==========================================
+controller_server:
+  ros__parameters:
+    use_sim_time: False
+    controller_frequency: 10.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    odom_topic: odin1/odometry
+    # odom_duration 在 humble 不存在（iron 才引入），humble 由 OdomSubscriber 直读 odom_topic
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker" # 只以平移判断进展，原地转圈不算前进
+      required_movement_radius: 0.3
+      movement_time_allowance: 20.0 # 给轮式加速/控车响应留裕量；持续原地旋转应触发恢复
+
+    general_goal_checker:
+      stateful: True
+      plugin: "nav2_controller::PositionGoalChecker"  # 只校验XY
+      xy_goal_tolerance: 0.25  # 0.15 远小于满速最小转弯半径(0.622m)，易切向掠过并绕点画圈；放宽至 0.25m
+      # yaw_goal_tolerance: 0.52  # 30度左右
+
+    FollowPath:
+      plugin: "nav2_rotation_shim_controller2::RotationShimController2"
+      primary_controller: "dwb_core::DWBLocalPlanner"
+      angular_dist_threshold: 0.61          # 航向差 >35° 时触发原地预旋转，消除起步/折返小弧 spiral out
+      angular_disengage_threshold: 0.35     # 转到 <20° 内交接给 DWB（不设则默认 0.785 rad > dist_threshold）
+      forward_sampling_distance: 0.5
+      rotate_to_goal_heading: False         # PositionGoalChecker 只校验 XY，不在终点二次旋转
+      rotate_to_heading_angular_vel: 0.45
+      max_angular_accel: 1.6
+      simulate_ahead_time: 1.0
+      closed_loop: True
+      debug_trajectory_details: False
+      min_vel_x: 0.0
+      min_vel_y: 0.0
+      max_vel_x: 0.28              # 2.0【调整】D1最大前进速度，根据实际测试调整(2026-11-25 0.32偏快,恢复0.28)
+      max_vel_y: 0.0              # 差分机器人禁止y速度
+      max_vel_theta: 0.65          # 0.45->0.65：缩短最小转弯半径(0.62m->0.43m)，减小绕点画圈、增强动态绕行敏捷度
+      min_speed_xy: 0.0
+      max_speed_xy: 0.28   # 与 max_vel_x 对齐，避免评分上限与速度上限不一致
+      min_speed_theta: 0.0
+      acc_lim_x: 2.5
+      acc_lim_y: 0.0
+      acc_lim_theta: 1.6
+      decel_lim_x: -2.2
+      decel_lim_y: 0.0
+      decel_lim_theta: -1.6
+      vx_samples: 20
+      vy_samples: 0   # 差分机器人y采样数量设0
+      vtheta_samples: 24
+      sim_time: 1.5
+      # humble StandardTrajectoryGenerator 无 sim_granularity 参数，按 linear/angular_granularity 离散
+      linear_granularity: 0.05
+      angular_granularity: 0.025
+      transform_tolerance: 0.3
+      xy_goal_tolerance: 0.25  # 与 general_goal_checker 对齐，让 RotateToGoal 在 0.25m 内介入减速转向
+      trans_stopped_velocity: 0.25
+      short_circuit_trajectory_evaluation: True
+      stateful: True
+      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      Oscillation.scale: 20.0       # Oscillation震荡惩罚权重加大，抑制来回摆动
+      Oscillation.oscillation_reset_time: 1.5  # 允许 1.5s 后解锁角速度反向，避免单向死锁绕圈
+      BaseObstacle.scale: 36.0     # 提高障碍物惩罚，禁止选择靠近墙的旋转轨迹
+      PathAlign.scale: 32.0      # Nav2 DWB 文档示例：保持轨迹与全局路径对齐
+      PathAlign.forward_point_distance: 0.325  # 恢复 humble 默认前向力臂，增强纠偏对齐权重（原0.1过短）
+      GoalAlign.scale: 24.0      # Nav2 DWB 文档示例：保持轨迹与目标姿态对齐
+      GoalAlign.forward_point_distance: 0.325  # 恢复 humble 默认前向力臂，抑制 0.3~0.8m 切向绕点（原0.1过短）
+      PathDist.scale: 32.0
+      GoalDist.scale: 24.0
+      RotateToGoal.scale: 8.0          # 大幅降低角度对齐权重！！禁止原地疯狂优先转角度
+      RotateToGoal.slowing_factor: 5.0
+      RotateToGoal.lookahead_time: -1.0
+
+# ==========================================
+# 规划器服务器 (Planner Server)
+# ==========================================
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 0.0     # 仅关闭规划耗时超限告警（0.0 不关闭重规划，重规划周期由 BT XML RateController 控制）
+    use_sim_time: False
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_smac_planner/SmacPlanner2D"
+      tolerance: 0.3
+      downsample_costmap: false             # whether or not to downsample the map
+      downsampling_factor: 1                # multiplier for the resolution of the costmap layer (e.g. 2 on a 5cm costmap would be 10cm)
+      allow_unknown: true                   # 避免噪点直接规划完全失败 allow traveling in unknown space
+      max_iterations: 1000000               # maximum total iterations to search for before failing (in case unreachable), set to -1 to disable
+      max_on_approach_iterations: 1000      # maximum number of iterations to attempt to reach goal once in tolerance
+      max_planning_time: 2.0                # max time in s for planner to plan, smooth
+      cost_travel_multiplier: 10.0           # 加大靠近障碍物路径惩罚，规划主动远离墙
+      use_final_approach_orientation: false # Whether to set the final path pose at the goal's orientation to the requested orientation (false) or in line with the approach angle so the robot doesn't rotate to heading (true)
+      smoother:
+        max_iterations: 1000
+        w_smooth: 0.7
+        w_data: 0.2
+        tolerance: 1.0e-10
+
+# ==========================================
+# 行为/恢复服务器 (Behavior Server)
+# ==========================================
+behavior_server:
+  ros__parameters:
+    costmap_topic: local_costmap/costmap_raw
+    footprint_topic: local_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
+    spin:
+      plugin: "nav2_behaviors/Spin"      
+    backup:
+      plugin: "nav2_behaviors/BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors/DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors/Wait"
+    assisted_teleop:
+      plugin: "nav2_behaviors/AssistedTeleop"
+    global_frame: odom  # 必须与 local_costmap.global_frame(odom) 一致：Spin/BackUp 直接拿该帧位姿查局部代价图
+    robot_base_frame: base_link
+    transform_tolerance: 0.3
+    use_sim_time: False
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 0.45    # 恢复行为spin最大旋转角速度降低
+    min_rotational_vel: 0.25
+    rotational_acc_lim: 1.2     # 降低角加速度
+
+# ==========================================
+# 局部代价地图 (Local Costmap)
+# ==========================================
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0   # 从3→5Hz，提升局部地图刷新
+      publish_frequency: 2.0
+      transform_tolerance: 0.8
+      global_frame: odom  # car mode, 大约 z=-0.263m 是地面
+      robot_base_frame: base_link
+      use_sim_time: False
+      rolling_window: true
+      width: 6
+      height: 6
+      resolution: 0.05
+      # 默认合体站立轮廓750x493mm；launch按assembly_mode覆盖两张costmap footprint。
+      footprint: "[[0.375, 0.246], [0.375, -0.246], [-0.375, -0.246], [-0.375, 0.246]]"
+      robot_radius: 0.3            # 默认合体站立尺寸的后备值；运行footprint由assembly_mode决定
+      plugins: ["voxel_layer", "inflation_layer"]
+      voxel_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: False  # 2026-12-01 临时禁用避障(自身体点漏滤→"Starting point in lethal space"):仅静态图导航,无实时避障
+        footprint_clearing_enabled: true
+        # combination_method: 1
+        publish_voxel_map: false
+        origin_z: -0.25        # 抬高z起点，过滤地面点
+        z_resolution: 0.1
+        z_voxels: 16          # z方向总高度= 16*0.1 =1.6m；Z范围 [-0.25 , 1.35]
+        max_obstacle_height: 1.0  # 1m
+        min_obstacle_height: -0.25
+        # 1->2:2026-12-01 玻璃镜面反射稀疏假点(单点即标格)把窗前代价图打满,
+        # DWB 拒绝推进(全局静态图该区域实为自由)。2 点要求滤掉孤立反射点;
+        # 代价:细杆类单线回波障碍(椅腿/立柱)灵敏度下降,纸箱回归必做。
+        mark_threshold: 2
+        observation_sources: odin_cloud
+        odin_cloud:
+          topic: odin1/cloud_filtered
+          sensor_frame: "lidar" 
+          min_obstacle_height: -0.25   
+          max_obstacle_height: 1.0    # 0.8m
+          obstacle_max_range: 3.0
+          obstacle_min_range: 0.1
+          raytrace_max_range: 4.0
+          raytrace_min_range: 0.1
+          clearing: true
+          marking: True
+          data_type: "PointCloud2"
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.55  # nav2官方默认0.55:软带从3.4cm加宽到~30cm,留出步态摆动±0.1m缓冲(2026-11-25擦墙教训)
+        cost_scaling_factor: 3.0   
+      always_send_full_costmap: True
+
+# ==========================================
+# 全局代价地图 (Global Costmap)
+# ==========================================
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      transform_tolerance: 0.8
+      global_frame: map  # 建图和导航car mode时启动odin1, map->odom是z=0m， odin1_base_link->地面约0.3m, 0.27m可能比较准确
+      robot_base_frame: base_link
+      use_sim_time: False
+      footprint: "[[0.375, 0.246], [0.375, -0.246], [-0.375, -0.246], [-0.375, 0.246]]"
+      robot_radius: 0.3            # 默认合体站立尺寸的后备值；运行footprint由assembly_mode决定
+      resolution: 0.05
+      track_unknown_space: true
+      plugins: ["static_layer", "voxel_layer", "inflation_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        enabled: True  # 2026-11-25 启用:无静态图时全局规划不认识墙,狗贴墙走/擦墙。
+                       # 注意:狗起栈前必须停在离墙>=0.6m的空旷处,否则起点判 lethal 拒绝出发(属正确行为)。
+        map_subscribe_transient_local: True
+      voxel_layer:
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: False  # 2026-12-01 临时禁用避障(自身体点漏滤→"Starting point in lethal space"):仅静态图导航,无实时避障
+        footprint_clearing_enabled: true
+        # combination_method: 1
+        publish_voxel_map: false
+        origin_z: -0.25        # 抬高z起点，过滤地面点
+        z_resolution: 0.1
+        z_voxels: 16          # z方向总高度= 16*0.1 =1.6m；Z范围 [-0.25 , 1.35]
+        max_obstacle_height: 1.0  # 1m
+        min_obstacle_height: -0.25
+        # 1->2:2026-12-01 玻璃镜面反射稀疏假点(单点即标格)把窗前代价图打满,
+        # DWB 拒绝推进(全局静态图该区域实为自由)。2 点要求滤掉孤立反射点;
+        # 代价:细杆类单线回波障碍(椅腿/立柱)灵敏度下降,纸箱回归必做。
+        mark_threshold: 2
+        observation_sources: odin_cloud
+        odin_cloud:
+          topic: odin1/cloud_filtered
+          sensor_frame: "lidar" 
+          min_obstacle_height: -0.25   
+          max_obstacle_height: 1.0    # 0.8m
+          obstacle_max_range: 3.0
+          obstacle_min_range: 0.1
+          raytrace_max_range: 4.0
+          raytrace_min_range: 0.1
+          clearing: true
+          marking: True
+          data_type: "PointCloud2"
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.55  # nav2官方默认0.55:软带从3.4cm加宽到~30cm,留出步态摆动±0.1m缓冲(2026-11-25擦墙教训)
+        cost_scaling_factor: 3.0   
+      always_send_full_costmap: True
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: False
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      do_refinement: True
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: False
+    loop_rate: 20
+    stop_on_failure: false
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: True
+      waypoint_pause_duration: 200
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: False
+    smoothing_frequency: 20.0
+    scale_velocities: False
+    feedback: "OPEN_LOOP"
+    max_velocity: [0.28, 0.0, 0.65]
+    min_velocity: [-0.28, 0.0, -0.65]
+    max_accel: [2.0, 0.0, 1.6]
+    max_decel: [-2.2, 0.0, -1.6]
+    odom_topic: odin1/odometry
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+
+collision_monitor:
+  ros__parameters:
+    use_sim_time: false
+    # 2026-11-30 恢复(P1-1,方案A落地后)：感知源已切 cloud_raw,cloud_filtered
+    # 时间戳预期新鲜(Odin FAQ Q4.9 百 ms 级)。恢复前提(上狗核实):
+    # ① stamp vs now 新鲜 ② 起步不误停(自身体点) ③ CPU 预算允许。
+    # 启用本节点时 sdk_command_node 订阅 cmd_vel_safe(param.yaml 已改回),
+    # 否则监控输出到不了底盘(2026-11-29 审计)。
+    # 2026-12-01 临时禁用(自身体点漏滤致 FootprintStop 误停):
+    # 恢复避障时改回 true,并同步 d1_sdk_bridge param.yaml 的 cmd_vel_topic=cmd_vel_safe。
+    enabled: false
+    base_frame_id: "base_link"
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "cmd_vel_smoothed"
+    cmd_vel_out_topic: "cmd_vel_safe"
+    state_topic: "collision_monitor_state"
+    # 原 3.0 为容忍 cloud_slam 2~3s 滞后而放宽；换 raw 后收紧到 1.0 与
+    # costmap(0.8)同量级。若上狗实测仍滞后,按实测值回宽。
+    transform_tolerance: 1.0
+    source_timeout: 2.5  # 原 2.0 紧贴偶发 2.07s 抖动阈值，微调至 2.5 减少临界掉帧；死流仍会 2.5s 内拦截
+    base_shift_correction: true
+    stop_pub_timeout: 1.0
+    polygons: ["FootprintStop", "FootprintSlow"]
+    FootprintStop:
+      type: "polygon"
+      # 狗体长 ±0.375m、宽 ±0.246m；box_filter 盲区止于 x_base=+0.46m, y=±0.28m。
+      # 前探至 +0.72m（车头外 34.5cm / 盲区外 26cm 有效停障区），侧宽 ±0.34m 留出 6cm 侧向条带。
+      points: [0.72, 0.34, 0.72, -0.34, -0.42, -0.34, -0.42, 0.34]
+      action_type: "stop"
+      # 2->4:2026-12-01 玻璃镜面反射稀疏假点(2 点即触发)致窗前反复误停;
+      # 真实障碍(纸箱/人腿)在 0.72m 前探区内点数远多于 4,漏检风险低。
+      # 部署后必须重做纸箱可见性回归。
+      max_points: 4
+      visualize: true
+      polygon_pub_topic: "polygon_stop"
+      enabled: true
+    FootprintSlow:
+      type: "polygon"
+      # 在 FootprintStop 前外扩至 +1.05m，为 0.28m/s 行走与 3.5Hz 点云提供 33cm 提前减速缓冲
+      points: [1.05, 0.45, 1.05, -0.45, -0.50, -0.45, -0.50, 0.45]
+      action_type: "slowdown"
+      # 2->4:同 FootprintStop,抗玻璃稀疏反射假点。
+      max_points: 4
+      slowdown_ratio: 0.5
+      visualize: true
+      polygon_pub_topic: "polygon_slow"
+      enabled: true
+    observation_sources: ["odin_cloud"]
+    odin_cloud:
+      type: "pointcloud"
+      # 经 pointcloud_filter 过滤的 cloud_raw：地面/自身体点由 box filter 剔除
+      # (2026-11-24 教训:未过滤的自身体点起步即触发 FootprintStop)。
+      # raw 噪点下 max_points=2 可能偏敏感,真机按需调 3~5。
+      topic: "odin1/cloud_filtered"
+      min_height: 0.02
+      max_height: 1.0
+      enabled: true

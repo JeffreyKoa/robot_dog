@@ -1,0 +1,162 @@
+<?xml version="1.0"?>
+
+<robot name="d1_odin1_description"
+    xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:arg name="hw_env" default="none" />
+
+    <xacro:include filename="$(find d1_description)/xacro/ros2control.xacro"/>
+    <xacro:ros2control hw_env="$(arg hw_env)" />
+
+    <xacro:include filename="$(find d1h_description)/xacro/materials.xacro"/>
+    <xacro:include filename="$(find d1h_description)/xacro/d1h_base.xacro"/>
+    
+    <!-- Robot Base link -->
+    <link name="base_link">
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <geometry>
+                <box size="0.001 0.001 0.001"/>
+            </geometry>
+        </visual>
+        <inertial>
+            <mass value="0.001"/>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+        </inertial>
+    </link>
+
+    <!-- Imu link -->
+    <link name="imu_link">
+        <inertial>
+            <mass value="0.001"/>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+        </inertial>
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <geometry>
+                <box size="0.001 0.001 0.001"/>
+            </geometry>
+            <material name="red"/>
+        </visual>
+    </link>
+    
+    <!-- Imu Joint -->
+    <joint name="imu_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="imu_link"/>
+        <origin rpy="0 0 0" xyz="0 0 0"/>
+    </joint>
+
+    <xacro:d1h_base name="F" x_offset="0.1875"/>
+    <xacro:d1h_base name="R" x_offset="-0.1875"/>
+
+
+    <!-- 此处描述 odin1的 imu-> odin1_base_link -> base_link 关系 -->
+    <xacro:property name="base_x" value="-0.3385"/>
+    <!-- <xacro:property name="base_x" value="-0.151"/> 2轮-->
+    <xacro:property name="base_y" value="0.0"/>
+    <xacro:property name="base_z" value="-0.145"/>
+    <xacro:property name="base_rpy" value="0 0 0"/>
+
+    <!-- odin1_base_link 到 base_link 的固定关节, odin1_base_link 是 odin1本体的正下方中心 -->
+    <joint name="odin1_to_d1_base_joint" type="fixed">
+        <parent link="odin1_base_link"/>
+        <child link="base_link"/>
+        <origin xyz="${base_x} ${base_y} ${base_z}" rpy="${base_rpy}"/>
+    </joint>
+
+    <link name="odin1_base_link">        
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 1.57079"/>
+            <geometry>
+                <mesh filename="package://d1_nav_bringup/meshes/odin1_link.stl"/>
+            </geometry>
+            <material name="blue_sensor">
+                <color rgba="0.05 0.2 0.35 1.0"/>
+            </material>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 1.57079"/>
+            <geometry>
+                <mesh filename="package://d1_nav_bringup/meshes/odin1_link.stl"/>
+            </geometry>
+        </collision>
+        <inertial>
+            <mass value="0.28"/>
+            <origin xyz="-0.00005387 -0.00151891 0.03043014" rpy="0 0 0"/>
+            <inertia ixx="0.00012275" ixy="-0.00000157" ixz="-2.5e-7" iyy="0.00030121" iyz="-1.9e-7" izz="0.00025902"/>
+        </inertial>
+    </link>
+
+    <gazebo reference="odin1_base_link">
+        <material>Gazebo/Red</material>
+        <self_collide>false</self_collide>
+    </gazebo>
+
+
+    <link name="imu"/>
+    <joint name="base_to_imu_joint" type="fixed">
+        <parent link="imu"/>
+        <child link="odin1_base_link"/>
+        <origin xyz="-0.01573 0.02897 -0.00926" rpy="0 0 0"/>
+    </joint>
+
+    <!-- 结构件 -->
+    <link name="box_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://d1_nav_bringup/meshes/box_link.stl" scale="0.001 0.001 0.001" />
+        </geometry>
+        <material name="box_2">
+            <color rgba="0.33 0.33 0.33 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+            <box size="0.31056111 0.21511455 0.155" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="-0.0099935576 0.00014759541 0.0088709697" rpy="0 0 0" />
+        <mass value="5.26" />
+        <inertia ixx="0.033680429" iyy="0.052330472" izz="0.062308188" ixy="-2.5111719e-05" ixz="-0.00050830056" iyz="-2.6850635e-05" />
+      </inertial>
+    </link>
+    <joint name="base_to_box_joint" type="fixed">
+        <parent link="odin1_base_link"/>
+        <child link="box_link"/>
+        <origin xyz="-0.15 0 -0.058" rpy="0 0 0"/>
+    </joint>
+
+    <link name="sowze_link">
+      <visual>
+        <origin xyz="0 0 0.037" rpy="1.5707963 0 1.5707963" />
+        <geometry>
+          <mesh filename="package://d1_nav_bringup/meshes/sowze_link.stl" scale="0.001 0.001 0.001"/>
+        </geometry>
+        <material name="base_link_mat">
+          <color rgba="0.50 0.50 0.50 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="-0.5064935 -2.709739 57.0658001" rpy="1.5707963 0 1.5707963" />
+        <geometry>
+          <cylinder radius="0.115" length="0.149" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="1.5707963 0 1.5707963" />
+        <mass value="3" />
+        <inertia ixx="0.3" ixy="0" ixz="0" iyy="0.3" iyz="0" izz="0.3" />
+      </inertial>
+    </link>
+    <joint name="box_to_sowze_joint" type="fixed">
+        <parent link="box_link"/>
+        <child link="sowze_link"/>
+        <origin xyz="0 0 0.160" rpy="0 0 0"/>
+    </joint>
+
+</robot>

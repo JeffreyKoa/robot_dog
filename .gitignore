@@ -1,0 +1,74 @@
+# ---> ROS2
+install/
+log/
+build/
+
+# 运行日志
+*.log
+
+# Ignore generated docs
+*.dox
+*.wikidoc
+
+# eclipse stuff
+.project
+.cproject
+
+# qcreator stuff
+CMakeLists.txt.user
+
+srv/_*.py
+*.pcd
+*.pyc
+__pycache__/
+**/.venv/
+qtcreator-*
+*.user
+
+*~
+
+# Emacs
+.#*
+
+# Colcon custom files
+COLCON_IGNORE
+AMENT_IGNORE
+
+# Cursor IDE 本地配置（规则等，不纳入版本库）
+# .cursor/
+
+# 本地文档与 vendored Nav2（不纳入版本库）
+navigation2/
+# 第三方离线资料（盛世物联传感、海康 SOWZE SDK 等，仅本机查阅）
+docs/offline/sense/
+docs/offline/SOWZE/
+docs/offline/kunyun/
+# Nav2 Humble 分支源码（ros-navigation/navigation2 @ humble，v1.1.20，仅本机查阅）
+docs/offline/navigation2-humble/
+# 真机/调试 launch 等日志（仅本机留存）
+#docs/logs/
+# 技术/
+# docs/
+# 机端 Agent、控制台、SFTP 等（本地维护，不进远程仓）
+# tools/
+# 控制台运行时缓存：地图预览、航点、出发点等（每台站点本地维护）
+tools/d1_nav_console/data/
+
+deploy_scripts/
+
+# 本地工具日志 / MCP 配置等（勿提交）
+.setting/
+
+# 本地地图工件、Claude/Cursor 会话配置等
+d1/
+.claude/
+maps/odin1/*.bin
+maps/odin1/*.ply
+
+# 本机 ignore 规则仅本地维护（不进远程仓）
+# .gitignore
+
+# 狗上凭据（2026-11-30 从版本库移除，仅本机保留）
+tools/.d1_local.env
+
+.cursor/

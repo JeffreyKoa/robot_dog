@@ -1,0 +1,43 @@
+{
+  "pulled": [
+    {
+      "remote": "/tmp/d1_console_patrol.log",
+      "local": "d1_console_patrol.log",
+      "bytes": 573585
+    },
+    {
+      "remote": "/tmp/d1_traj.csv",
+      "local": "d1_traj.csv",
+      "bytes": 55220
+    },
+    {
+      "remote": "/tmp/d1_pose.txt",
+      "local": "d1_pose.txt",
+      "bytes": 92
+    },
+    {
+      "remote": "/tmp/d1_patrol_progress.yaml",
+      "local": "d1_patrol_progress.yaml",
+      "bytes": 86
+    },
+    {
+      "remote": "/home/robot/maps/patrol_d1_site01_20261204_01.yaml",
+      "local": "patrol_d1_site01_20261204_01.yaml",
+      "bytes": 308
+    },
+    {
+      "remote": "/home/robot/maps/home_d1_site01_20261204_01.yaml",
+      "local": "home_d1_site01_20261204_01.yaml",
+      "bytes": 186
+    }
+  ],
+  "skipped": [
+    {
+      "remote": "/tmp/d1_pose_stale.txt",
+      "reason": "[Errno 2] No such file"
+    }
+  ],
+  "map_stem": "d1_site01_20261204_01",
+  "utc_pull": "2026-12-08T13:16:26.831692",
+  "procs": ""
+}

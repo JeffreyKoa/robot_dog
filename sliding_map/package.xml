@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>sliding_map</name>
+  <version>0.1.0</version>
+  <description>D1 sliding occupancy memory (route-A, self-written Humble-native node, behavior-aligned with ONS2 sliding_map): maintains an odom-centered sliding grid with cell decay, keeps out-of-FOV blind-zone memory, and synthesizes a 360-degree virtual LaserScan.</description>
+  <maintainer email="zy@example.com">zy</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>rclcpp</build_depend>
+  <build_depend>sensor_msgs</build_depend>
+  <build_depend>nav_msgs</build_depend>
+
+  <exec_depend>rclcpp</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+
+<robot name="d1_odin1_description"
+    xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:arg name="hw_env" default="none" />
+
+    <link name="base_link">
+        <visual>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <geometry>
+                <box size="0.001 0.001 0.001"/>
+            </geometry>
+        </visual>
+        <inertial>
+            <mass value="0.001"/>
+            <origin rpy="0 0 0" xyz="0 0 0"/>
+            <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+        </inertial>
+    </link>
+
+
+
+
+    <!-- 结构件 -->
+    <link name="box_link">
+      <visual>
+        <origin xyz="-0.77375916 1.2185 0.0043499985" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://d1_nav_bringup/meshes/box_link.stl" scale="0.001 0.001 0.001" />
+        </geometry>
+      </visual>
+    </link>
+    <!-- <link name="box_link">
+      <inertial>
+        <origin xyz="-0.012032043 -0.0065744224 0.009948124" rpy="0 0 0" />
+        <mass value="8.5" />
+        <inertia ixx="0.059891558" iyy="0.094345362" izz="0.11068174" ixy="-0.0019368905" ixz="0.0018257191" iyz="0.0024078177" />
+      </inertial>
+      <visual>
+        <origin xyz="-0.77375916 1.2185 0.0043499985" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://d1_nav_bringup/meshes/box_link.stl" scale="0.001 0.001 0.001" />
+        </geometry>
+      </visual>
+      <collision name="collision_1">
+        <origin xyz="-1.5625119e-12 0 -4.121091e-12" rpy="0 0 3.1415927" />
+        <geometry>
+          <box size="0.31056116 0.2151145 0.167" />
+        </geometry>
+      </collision>
+    </link> -->
+    <joint name="base_to_box_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="box_link"/>
+        <origin xyz="0 0 0.12" rpy="0 0 0"/>
+    </joint>
+
+</robot>

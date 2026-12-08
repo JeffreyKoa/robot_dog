@@ -1,0 +1,12 @@
+# 建图 .bin 落盘后触发 bin->ply->Nav2 栅格；空字符串字段由节点默认参数补全
+string map_dir
+string map_bin
+string nav_map_dir
+string nav_map_basename
+float32 z_min
+bool force
+---
+bool success
+string message
+string yaml_path
+string pgm_path

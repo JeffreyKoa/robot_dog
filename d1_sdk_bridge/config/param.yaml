@@ -1,0 +1,67 @@
+/**:
+  sdk_command_node:
+    ros__parameters:
+      # pub_freq 参数已移除(2026-11-29 审计)：sdk_command_node 的 UserCommand 定时器
+      # 硬编码 20Hz(sdk_command_node.cpp:58)，此参数从未被读取。
+      # 2026-11-30 collision_monitor 恢复(P1-1)：订阅其安全输出 cmd_vel_safe；
+      # 必须与 d1_nav2_params.yaml 的 collision_monitor.enabled 同批上线，
+      # 否则监控输出的安全指令到不了底盘。
+      # 2026-12-04 方案A:改回 cmd_vel_smoothed,关闭 collision_monitor 全向锁死,
+      # 改为订阅 pointcloud_filter 输出的 odin1/forward_zone_state:
+      # 1.5~2.0m 仅限速 forward linear.x<=0.14(保留完整转向角速度);<0.56m 仅禁止前进(>0),保留转向与后退以便绕行。
+      # 2026-12-04 分层安全重构(见 docs/20261204/D1避障多次接触根因分析与分层安全优化方案-20261204.md):
+      # 1) forward_zone_state 协议扩为 5 档:0=CLEAR, 1=FAR, 2=MID, 3=NEAR, 4=STOP_FWD
+      #    -> 分档限速 slow_speed_far/mid/near(0.20/0.14/0.10),STOP_FWD 禁前进保留转向/后退;
+      #    依据 Nav2 VelocityPolygon 停机距离公式 d=v*t_r+v^2/2a+d_m,只有进入硬停窗前
+      #    已降速(0.10 m/s),0.78m 停障距离才成立;
+      # 2) 新增订阅 odin1/sweep_zone_state(0/1 近身扫掠环 0.60m):
+      #    环内有点 -> 禁前进+禁转向(仅保留后退),防 U-turn 扫墙/扫箱;
+      # 3) 停止闭锁:STOP_FWD/SWEEP 触发后不因"点数消失"(贴脸即 Odin 盲区)而解锁,
+      #    需 CLEAR 持续 latch_release_hold_sec 且具备逃逸证据(转向 latch_release_yaw_rad
+      #    或后退 latch_release_back_m),或经缓爬探试(latch_probe_*)确认无障碍才释放;
+      # 4) odom_topic 供闭锁逃逸判据(原地转向/倒车)使用;
+      # 5) cmd_vel_log_period_sec: 采样 Nav2 输入/SDK 输出及安全原因；0.2s 对齐 5Hz controller。
+      cmd_vel_topic: cmd_vel_smoothed
+      forward_zone_enable: true
+      forward_zone_topic: odin1/forward_zone_state
+      forward_zone_timeout_sec: 1.5
+      slow_speed_far: 0.20
+      slow_speed_mid: 0.14
+      slow_speed_near: 0.10
+      sweep_zone_enable: true
+      sweep_zone_topic: odin1/sweep_zone_state
+      odom_topic: odin1/odometry
+      latch_release_hold_sec: 0.8
+      latch_release_yaw_rad: 0.4
+      # 2026-12-05 复审:0.05 -> 0.15,高于实测里程计漂移(~0.1m),低于 0.25m 恢复倒车距离
+      latch_release_back_m: 0.15
+      latch_probe_delay_sec: 5.0
+      latch_probe_time_sec: 3.0
+      latch_probe_dist_m: 0.30
+      latch_probe_speed: 0.06
+      # 2026-12-07 平稳巡航:闭锁但前向 CLEAR/FAR 时大角速度跟线允许微前进(<=0.06),动态 STOP 仍立即封禁
+      latch_nav_turn_creep_enable: true
+      latch_nav_turn_creep_speed: 0.06
+      # 仅真实转弯才配合微前进;原 0.12 与 DWB 直线小 wz 叠加会斜向蹭(蛇形感)
+      latch_nav_turn_creep_wz_min: 0.22
+      # velocity_smoother 已清除极小角速度；固定扣减会压低有效转向，默认关闭。
+      straight_cruise_wz_deadband_enable: false
+      straight_cruise_wz_deadband_rad: 0.05
+      straight_cruise_min_vx: 0.10
+      # 2026-12-07 路线A:探试退避与净空选向脱困(对标 ONS2 stuck_escape)
+      # 1) 动态障碍反复逼近时,creep probe 连续失败按 5->10->20s 指数退避;
+      # 2) sweep 锁定时收到转向请求:前半球+后向净空均 >= rotate_clearance_m 才向更宽侧
+      #    受控转向(escape_angular_speed);净空不足不硬转,改直退(escape_back_speed,
+      #    限距 escape_back_max_m + 后向净空双保护)。
+      probe_backoff_base_sec: 5.0
+      probe_backoff_max_sec: 20.0
+      scan360_enable: true
+      scan360_topic: odin1/scan_360
+      rotate_clearance_m: 0.5
+      escape_back_speed: 0.12   # 待上狗阶梯标定回填(与 BT BackUp 同步)
+      escape_back_max_m: 0.8
+      escape_angular_speed: 0.30
+      # 2026-12-07 修复:净空选向方向滞回(对称走廊两侧净空相等时防来回打转)
+      escape_dir_hold_sec: 2.0
+      escape_dir_deadband_m: 0.15
+      cmd_vel_log_period_sec: 0.2

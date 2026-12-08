@@ -1,0 +1,9 @@
+# 复制为同目录 agent.yaml 后修改（勿提交 agent.yaml 中的 token）
+# 与服务端 tools/d1_nav_console/config/robots.yaml 中 id / token 一致
+
+console_wss: ws://192.168.1.71:8090/ws/agent
+robot_id: d1_site01
+token: fa0a715ffb7a46e3a33e48a17b93636c
+
+# 真机 Python 3.10 无新版 websockets 时可设为 true（默认 main 会自动选用）
+# ws_minimal: true

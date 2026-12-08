@@ -1,0 +1,23 @@
+/**:
+  sliding_map:
+    ros__parameters:
+      # 输入:2D 扫描(pointcloud_to_laserscan 对 odin1/cloud_raw 的投影,同 namespace)
+      scan_topic: "scan"
+      # 里程计(scan360 变体链路统一用 highfreq,与 d1_nav2_params_scan360.yaml 一致)
+      odom_topic: "odin1/odometry_highfreq"
+      # 输出:360 度合成虚拟扫描(frame=base_link),供 Nav2 ObstacleLayer(inf_is_valid: true)
+      scan360_topic: "odin1/scan_360"
+      # 调试栅格(仅在有订阅者时发布)
+      grid_topic: "odin1/sliding_map"
+      resolution: 0.05
+      map_width_m: 40.0
+      map_height_m: 40.0
+      # 转出 Odin 120° FOV 的盲区障碍保留时长(ONS2 cell_decay_sec 取 6~8s)
+      cell_decay_sec: 7.0
+      # 合成扫描最大量程
+      max_range: 12.0
+      # 近身盲区:低于此距离的射线不标记不清障(保留既有记忆),合成扫描输出钳制下限。
+      # 与代价图 obstacle_min_range(0.28) 配合,把贴身障碍按盲区半径外推标记。
+      blind_radius: 0.35
+      rays_360: 720
+      grid_publish_hz: 2.0

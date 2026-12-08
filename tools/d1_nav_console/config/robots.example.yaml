@@ -1,0 +1,8 @@
+# 每台狗独立 token；复制为 robots.yaml
+robots:
+  - id: d1_site01
+    name: 场地 site01
+    token: "change-me-site01"
+  - id: d1_site02
+    name: 场地 site02
+    token: "change-me-site02"

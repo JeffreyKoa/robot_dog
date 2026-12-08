@@ -1,0 +1,20 @@
+# 复制为 cameras.yaml；含摄像机口令，勿提交 git
+# 守望者 SOWZE SW-MIP7425MD-LAQJ：admin / abcd1234（铭牌出厂默认 IP 为 192.168.1.68，现场已改为 9 网段）
+# 球机挂在 D1 eth0 后（192.168.9.68），笔记本经鲁邦通静态路由访问：192.168.9.0/24 → 192.168.1.65（D1）
+
+ffmpeg_bin: ffmpeg
+
+cameras:
+  - site: site01
+    name: SW-MIP7425MD 车载网络云台
+    # D1 eth0 NAT 网段；须保持鲁邦通静态路由 192.168.9.0/24 → 192.168.1.65，否则笔记本不可达
+    host: 192.168.9.68
+    user: admin
+    password: "abcd1234"
+    # 留空则拼海康系子码流路径；若不通请用 VLC 实测后写完整 URL
+    rtsp_url: ""
+    rtsp_port: 554
+    rtsp_channel_sub: 102
+    rtsp_transport: tcp
+    ptz_enabled: true
+    isapi_channel: 1
